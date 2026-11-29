@@ -24,6 +24,15 @@
 3. **不包含 Adobe Flash Player。** `FlashPlayer.exe` 是 Adobe 已停止支持（EOL）的专有软件，本项目不分发。若你需要它，请自行获取并放到安装目录，程序会自动识别。
 4. 预置合集中的游戏名称、简介、来源站点等信息整理自公开网络资料，仅用于检索与展示。
 
+## 下载
+
+Windows 安装包见 [Releases](https://github.com/starrycyq/flashlite/releases/latest)：
+
+- `FlashLite_x.x.x_x64-setup.exe` — NSIS 安装包，当前用户安装，无需管理员
+- `FlashLite_x.x.x_x64_zh-CN.msi` — WiX 安装包
+
+安装包未做代码签名，Windows SmartScreen 可能提示，选择「仍要运行」即可。
+
 ## 快速开始
 
 ### 环境要求

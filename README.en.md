@@ -20,6 +20,15 @@ A lightweight local library for Flash games and animations, built with **Tauri 2
 - All SWF copyrights belong to their original authors. Use them for personal archiving and study only.
 - Adobe Flash Player is not distributed. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+## Download
+
+Windows installers are available on the [Releases](https://github.com/starrycyq/flashlite/releases/latest) page:
+
+- `FlashLite_x.x.x_x64-setup.exe` — NSIS installer (per-user, no admin required)
+- `FlashLite_x.x.x_x64_zh-CN.msi` — WiX installer
+
+The installers are unsigned; Windows SmartScreen may warn you.
+
 ## Requirements
 
 - Windows 10/11 (packaging targets: `msi`, `nsis`; macOS/Linux code paths exist but are untested)
