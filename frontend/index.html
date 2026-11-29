@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlashLite - 怀旧 Flash 合集</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- ===== SIDEBAR ===== -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <span class="sidebar-logo-icon">⚡</span>
+                    <span class="sidebar-logo-text">Flash<span>Lite</span></span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-item nav-active" id="nav-home">
+                    <span class="nav-icon">🏠</span>
+                    <span class="nav-label">首页</span>
+                </div>
+                <div class="nav-item" id="nav-imported">
+                    <span class="nav-icon">📥</span>
+                    <span class="nav-label">已导入的游戏</span>
+                </div>
+                <div class="nav-item" id="nav-about">
+                    <span class="nav-icon">ℹ️</span>
+                    <span class="nav-label">关于</span>
+                </div>
+            </nav>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">资源站</div>
+                <ul class="sidebar-resources" id="sidebar-resources-list"></ul>
+            </div>
+            <div class="sidebar-footer">
+                <span>v1.0.0</span>
+            </div>
+        </aside>
+
+        <!-- ===== MAIN CONTENT ===== -->
+        <div class="main-area">
+            <header id="header" class="top-header">
+                <div class="header-content">
+                    <div class="header-left">
+                        <button class="sidebar-toggle-mobile"
+                            onclick="document.querySelector('.app-layout').classList.toggle('sidebar-mobile-open')">☰</button>
+                        <h1 class="title">FlashLite</h1>
+                        <p class="subtitle">轻量本地 Flash 游戏收藏</p>
+                    </div>
+                    <div class="header-actions">
+                        <button id="btn-import" class="btn-glow" title="导入 SWF 文件">+ 导入</button>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <div id="search-bar" class="search-bar hidden">
+                    <input id="search-input" class="input-text search-input" type="text" placeholder="搜索游戏..."
+                        autocomplete="off">
+                </div>
+
+                <!-- Collection Grid -->
+                <div id="collection-grid" class="collection-grid"></div>
+
+                <!-- Game Grid -->
+                <div id="game-grid" class="game-grid hidden">
+                    <div class="grid-header">
+                        <button id="back-col-btn" class="btn-back">← 返回</button>
+                        <div class="grid-header-text">
+                            <h2 id="game-header-title"></h2>
+                            <p id="game-header-sub" class="game-header-sub"></p>
+                        </div>
+                    </div>
+                    <div id="game-cards" class="game-cards"></div>
+                </div>
+
+                <!-- Player -->
+                <div id="player-container" class="player-container hidden">
+                    <div class="player-toolbar">
+                        <button id="back-btn" class="btn-back">← 返回列表</button>
+                        <span id="game-title-display" class="game-title-display"></span>
+                        <div class="toolbar-right">
+                            <button id="btn-controls" class="btn-icon hidden" title="操作说明">🎮</button>
+                            <button id="btn-fp" class="btn-icon hidden" title="用 Flash Player 打开">🖥️</button>
+                            <button id="btn-fullscreen" class="btn-icon hidden" title="全屏">⛶</button>
+                            <button id="btn-save" class="btn-icon" title="存档管理">💾</button>
+                        </div>
+                    </div>
+                    <div class="ruffle-wrapper">
+                        <div id="ruffle-container" class="ruffle-container"></div>
+                        <div id="museum-ui" class="museum-ui hidden">
+                            <div class="museum-overlay">
+                                <div class="museum-topbar">
+                                    <button id="museum-exit-btn" class="btn-back-sm">← 退出博物馆</button>
+                                    <span id="museum-counter" class="museum-counter"></span>
+                                </div>
+                                <div class="museum-info">
+                                    <h2 id="museum-scene-name" class="museum-scene-name"></h2>
+                                    <div id="museum-scene-name-en" class="museum-scene-name-en"></div>
+                                    <p id="museum-scene-desc" class="museum-scene-desc"></p>
+                                </div>
+                                <div id="museum-nav" class="museum-nav hidden">
+                                    <button id="museum-prev-btn" class="museum-nav-btn museum-prev">‹</button>
+                                    <button id="museum-next-btn" class="museum-nav-btn museum-next">›</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- About Page -->
+                <div id="about-page" class="about-page hidden">
+                    <div class="about-hero">
+                        <div class="about-hero-icon">⚡</div>
+                        <h1>FlashLite</h1>
+                        <p class="about-hero-sub">轻量本地 Flash 游戏收藏 · 即拖即玩</p>
+                        <p class="about-version">v1.0.0</p>
+                    </div>
+                    <div class="about-section">
+                        <h3>🙏 致谢</h3>
+                        <p>本合集中的所有 Flash 游戏（.swf）文件均来自互联网公开存档，版权归原作者所有。</p>
+                    </div>
+                    <div class="about-section">
+                        <h3>🔗 资源站</h3>
+                        <ul id="about-resources-list" class="about-resources-list"></ul>
+                    </div>
+                    <div class="about-section about-credits">
+                        <p>FlashLite 是一个非盈利的怀旧向开源项目，仅供个人收藏与学习交流。</p>
+                        <p>如果您是版权方且不希望作品被收录，请联系我们移除。</p>
+                    </div>
+                </div>
+            </main>
+
+            <footer id="footer" class="bottom-footer">
+                <p>Powered by <a href="https://ruffle.rs" target="_blank">Ruffle</a> ·
+                    <a href="#" id="footer-resources">关于</a> ·
+                    <a href="#" id="footer-credits">致谢</a>
+                </p>
+            </footer>
+        </div>
+    </div>
+
+    <!-- ===== TOAST CONTAINER ===== -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- ===== MODALS ===== -->
+
+    <!-- Save Modal -->
+    <div id="save-modal" class="modal-mask hidden">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <h2>💾 存档管理</h2>
+                <button id="save-close-btn" class="btn-close">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="save-actions">
+                    <button id="btn-backup" class="btn-primary">备份全部存档</button>
+                    <button id="btn-restore" class="btn-outline">恢复存档</button>
+                    <input type="file" id="restore-input" accept=".json" hidden>
+                </div>
+                <div id="save-list" class="save-list">
+                    <p class="save-empty">正在扫描存档...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div id="import-modal" class="modal-mask hidden">
+        <div class="modal-panel modal-wide">
+            <div class="modal-head">
+                <h2>📥 导入 SWF</h2>
+                <button id="import-close-btn" class="btn-close">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="import-tabs">
+                    <button class="import-tab active" data-tab="drop">本地导入</button>
+                    <button class="import-tab" data-tab="download">从网络下载</button>
+                </div>
+                <div id="import-tab-drop" class="import-tab-content">
+                    <div class="import-dest-selector">
+                        <label class="dest-label">归类到：</label>
+                        <select id="import-dest-select" class="dest-select">
+                            <option value="_imports">📁 独立导入目录</option>
+                        </select>
+                        <button id="btn-new-collection" class="btn-outline btn-sm">+ 新建合集</button>
+                    </div>
+                    <div id="drop-zone" class="drop-zone">
+                        <div class="drop-icon">📄</div>
+                        <p class="drop-text">点击选择 SWF 文件</p>
+                        <input type="file" id="file-input" accept=".swf" multiple hidden>
+                    </div>
+                    <div id="import-results" class="import-results hidden">
+                        <h3 class="results-title">导入结果</h3>
+                        <div id="results-list" class="results-list"></div>
+                        <button id="btn-play-imported" class="btn-primary hidden" style="margin-top:12px">🎮
+                            立即游玩</button>
+                    </div>
+                </div>
+                <div id="import-tab-download" class="import-tab-content hidden">
+                    <div class="downloader-panel">
+                        <h3 class="section-title">从 Flash保存计划 下载</h3>
+                        <div class="import-dest-selector">
+                            <label class="dest-label">归类到：</label>
+                            <select id="download-dest-select" class="dest-select">
+                                <option value="_imports">📁 独立导入目录</option>
+                            </select>
+                        </div>
+                        <div class="downloader-row">
+                            <input type="text" id="sha-input" class="input-text" placeholder="输入 SHA256 哈希..."
+                                maxlength="64">
+                            <button id="btn-download" class="btn-primary">下载</button>
+                        </div>
+                        <p class="downloader-hint">源站: <a href="https://flash-swf.zczc.cz"
+                                target="_blank">flash-swf.zczc.cz</a> — 12,404 个已归档 SWF</p>
+                        <div id="download-status" class="download-status hidden"></div>
+                        <button id="btn-play-downloaded" class="btn-primary hidden" style="margin-top:12px">🎮
+                            立即游玩</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Collection Modal -->
+    <div id="new-collection-modal" class="modal-mask hidden">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <h2>📁 新建合集</h2>
+                <button id="new-col-close-btn" class="btn-close">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>合集名称</label>
+                    <input type="text" id="new-col-name" class="input-text" placeholder="例如：我的收藏">
+                </div>
+                <div class="form-group">
+                    <label>图标</label>
+                    <div class="icon-selector">
+                        <button class="icon-option selected" data-icon="📁">📁</button>
+                        <button class="icon-option" data-icon="⭐">⭐</button>
+                        <button class="icon-option" data-icon="❤️">❤️</button>
+                        <button class="icon-option" data-icon="🎮">🎮</button>
+                        <button class="icon-option" data-icon="🎯">🎯</button>
+                        <button class="icon-option" data-icon="🏆">🏆</button>
+                        <button class="icon-option" data-icon="💎">💎</button>
+                        <button class="icon-option" data-icon="🔥">🔥</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>颜色</label>
+                    <div class="color-selector">
+                        <button class="color-option selected" data-color="#6c5ce7" style="background:#6c5ce7"></button>
+                        <button class="color-option" data-color="#FF6B6B" style="background:#FF6B6B"></button>
+                        <button class="color-option" data-color="#FF9800" style="background:#FF9800"></button>
+                        <button class="color-option" data-color="#4CAF50" style="background:#4CAF50"></button>
+                        <button class="color-option" data-color="#2196F3" style="background:#2196F3"></button>
+                        <button class="color-option" data-color="#E91E63" style="background:#E91E63"></button>
+                        <button class="color-option" data-color="#9C27B0" style="background:#9C27B0"></button>
+                        <button class="color-option" data-color="#00BCD4" style="background:#00BCD4"></button>
+                    </div>
+                </div>
+                <button id="btn-create-collection" class="btn-primary" style="width:100%;margin-top:16px">创建合集</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Game Modal -->
+    <div id="edit-game-modal" class="modal-mask hidden">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <h2>✏️ 编辑游戏信息</h2>
+                <button id="edit-close-btn" class="btn-close">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>名称</label>
+                    <input type="text" id="edit-name" class="input-text" placeholder="游戏名称">
+                </div>
+                <div class="form-group">
+                    <label>英文名（可选）</label>
+                    <input type="text" id="edit-name-en" class="input-text" placeholder="English name">
+                </div>
+                <div class="form-group">
+                    <label>描述</label>
+                    <textarea id="edit-desc" class="input-text" rows="3" placeholder="游戏简介"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>分类</label>
+                    <select id="edit-category" class="dest-select">
+                        <option value="休闲">🎮 休闲</option>
+                        <option value="动作">⚔️ 动作</option>
+                        <option value="益智">🧩 益智</option>
+                        <option value="射击">🔫 射击</option>
+                        <option value="格斗">🥊 格斗</option>
+                        <option value="模拟经营">🍽️ 模拟经营</option>
+                        <option value="冒险">🏃 冒险</option>
+                        <option value="音乐">🎵 音乐</option>
+                        <option value="动画">🎬 动画</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>卡片颜色</label>
+                    <div id="edit-color-selector" class="color-selector">
+                        <button class="color-option selected" data-color="#6c5ce7" style="background:#6c5ce7"></button>
+                        <button class="color-option" data-color="#FF6B6B" style="background:#FF6B6B"></button>
+                        <button class="color-option" data-color="#FF9800" style="background:#FF9800"></button>
+                        <button class="color-option" data-color="#4CAF50" style="background:#4CAF50"></button>
+                        <button class="color-option" data-color="#2196F3" style="background:#2196F3"></button>
+                        <button class="color-option" data-color="#E91E63" style="background:#E91E63"></button>
+                        <button class="color-option" data-color="#9C27B0" style="background:#9C27B0"></button>
+                        <button class="color-option" data-color="#00BCD4" style="background:#00BCD4"></button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>归类到合集</label>
+                    <select id="edit-collection-id" class="dest-select"></select>
+                </div>
+                <div id="edit-swf-info" class="edit-swf-info hidden">
+                    <hr>
+                    <p class="edit-swf-label">SWF 文件信息</p>
+                </div>
+                <button id="btn-save-edit" class="btn-primary" style="width:100%;margin-top:16px">保存修改</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Credits Modal -->
+    <div id="credits-modal" class="modal-mask hidden">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <h2>🙏 致谢</h2>
+                <button id="credits-close-btn" class="btn-close">✕</button>
+            </div>
+            <div class="modal-body credits-body">
+                <p>本合集中的所有 Flash 游戏（.swf）文件均来自互联网公开存档，版权归原作者所有。</p>
+                <h3>❤️ 特别感谢以下项目</h3>
+                <ul>
+                    <li><strong>Ruffle</strong> — 开源的 Flash 模拟器<br><a href="https://ruffle.rs"
+                            target="_blank">https://ruffle.rs</a></li>
+                    <li><strong>Flash保存计划</strong> — 12,000+ SWF 文件的数字存档<br><a href="https://flash.zczc.cz"
+                            target="_blank">https://flash.zczc.cz</a></li>
+                    <li><strong>Internet Archive</strong> — 保存了海量历史 Flash 游戏的公共数字图书馆<br><a href="https://archive.org"
+                            target="_blank">https://archive.org</a></li>
+                    <li><strong>Flashpoint</strong> — 全球最大的 Flash 游戏存档项目<br><a href="https://bluemaxima.org/flashpoint/"
+                            target="_blank">https://bluemaxima.org/flashpoint/</a></li>
+                    <li><strong>Newgrounds</strong> — 孕育了无数经典 Flash 作品的创作者社区<br><a href="https://www.newgrounds.com"
+                            target="_blank">https://www.newgrounds.com</a></li>
+                    <li><strong>ShowGood（创梦数码）</strong> — 大话三国 / 大话李白的创造者<br><a href="https://showgood.com"
+                            target="_blank">https://showgood.com</a></li>
+                </ul>
+                <p class="credits-footer">FlashLite 是一个非盈利的怀旧向开源项目，仅供个人收藏与学习交流。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirm-modal" class="modal-mask hidden">
+        <div class="modal-panel modal-sm">
+            <div class="modal-head">
+                <h2 id="confirm-title">确认操作</h2>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-message"></p>
+                <div class="confirm-actions">
+                    <button id="confirm-cancel" class="btn-outline">取消</button>
+                    <button id="confirm-ok" class="btn-primary">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-mobile-overlay"
+        onclick="document.querySelector('.app-layout').classList.remove('sidebar-mobile-open')"></div>
+
+    <script src="ruffle/ruffle.js"></script>
+    <script src="js/collections.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

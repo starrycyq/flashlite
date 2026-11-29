@@ -1,0 +1,18 @@
+# dependencies & build output
+node_modules/
+src-tauri/target/
+.temp/
+*.log
+
+# 本地导入与预置合集中的 SWF 内容（版权归原作者，不入库）
+frontend/_imports/
+frontend/collections/**/*.swf
+frontend/collections/*/*.swf
+
+# Adobe Flash Player 独立播放器（本项目不随包分发）
+src-tauri/resources/FlashPlayer.exe
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

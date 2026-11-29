@@ -1,0 +1,122 @@
+[
+  {
+    "id": "obi_kaixin_canting",
+    "name": "奥比开心餐厅",
+    "nameEn": "Aobi Happy Restaurant",
+    "description": "开心餐厅是奥比岛最受欢迎的美食餐厅，快来一起打工帮忙招呼客人吧！",
+    "category": "模拟经营",
+    "localFile": "games/abkxct090102_234.swf",
+    "size": "629KB",
+    "source": "彩虹堂",
+    "year": 2009,
+    "color": "#FF6B6B"
+  },
+  {
+    "id": "obi_paopao_tianxia",
+    "name": "奥比岛泡泡天下",
+    "nameEn": "Aobi Island Bubble Shooter",
+    "description": "足足一百关的泡泡龙大作！街机模式的100关通关后会解锁随机模式。",
+    "category": "益智休闲",
+    "localFile": "games/obi_paopao_tianxia.swf",
+    "size": "395KB",
+    "source": "oldswf.com",
+    "year": 2010,
+    "color": "#6BCB77"
+  },
+  {
+    "id": "obi_yuan_su_zu_zu_kan",
+    "name": "奥比元素组组看",
+    "nameEn": "Aobi Element Match",
+    "description": "元素之地中有各式各样的元素，快来把他们都组合起来吧！",
+    "category": "益智休闲",
+    "localFile": "games/obi_yuan_su_zu_zu_kan.swf",
+    "size": "306KB",
+    "source": "oldswf.com",
+    "year": 2010,
+    "color": "#FFD93D"
+  },
+  {
+    "id": "obi_bu_yu",
+    "name": "奥比捕鱼",
+    "nameEn": "Aobi Fishing",
+    "description": "和小奥比一起去捕鱼吧，看看谁捕的鱼最多！",
+    "category": "休闲益智",
+    "localFile": "games/obi_bu_yu.swf",
+    "size": "201KB",
+    "source": "oldswf.com",
+    "year": 2010,
+    "color": "#6BCB77"
+  },
+  {
+    "id": "obi_zhi_hui_zhi_meng",
+    "name": "奥比智慧之梦",
+    "nameEn": "Aobi Wisdom Dream",
+    "description": "考验你的智慧，在奥比岛的梦幻世界中解开各种谜题！",
+    "category": "益智休闲",
+    "localFile": "games/obi_zhi_hui_zhi_meng.swf",
+    "size": "374KB",
+    "source": "oldswf.com",
+    "year": 2009,
+    "color": "#9B59B6"
+  },
+  {
+    "id": "obi_bing_kuai_mi_zhen",
+    "name": "奥比冰块迷阵",
+    "nameEn": "Aobi Ice Puzzle",
+    "description": "冰雪世界中的解谜游戏，动脑筋闯过每一个关卡！",
+    "category": "益智休闲",
+    "localFile": "games/obi_bing_kuai_mi_zhen.swf",
+    "size": "383KB",
+    "source": "oldswf.com",
+    "year": 2010,
+    "color": "#00BCD4"
+  },
+  {
+    "id": "obi_jing_ling_shou_qian_shou",
+    "name": "奥比精灵手牵手",
+    "nameEn": "Aobi Spirit Link",
+    "description": "可爱的奥比精灵们手牵手，帮助它们配对成功吧！",
+    "category": "益智休闲",
+    "localFile": "games/obi_jing_ling_shou_qian_shou.swf",
+    "size": "349KB",
+    "source": "oldswf.com",
+    "year": 2010,
+    "color": "#E91E63"
+  },
+  {
+    "id": "obi_shou_si_kuai_kuai_chi",
+    "name": "奥比寿司快快吃",
+    "nameEn": "Aobi Sushi Rush",
+    "description": "美味寿司来袭！快速反应，接住掉落的寿司卷！",
+    "category": "休闲益智",
+    "localFile": "games/obi_shou_si_kuai_kuai_chi.swf",
+    "size": "224KB",
+    "source": "oldswf.com",
+    "year": 2010,
+    "color": "#FF9800"
+  },
+  {
+    "id": "obi_jian_fei_ji",
+    "name": "奥比减肥记",
+    "nameEn": "Aobi Weight Loss",
+    "description": "帮助小奥比运动减肥，跳起来躲避障碍物！",
+    "category": "动作休闲",
+    "localFile": "games/obi_jian_fei_ji.swf",
+    "size": "551KB",
+    "source": "oldswf.com",
+    "year": 2010,
+    "color": "#FF5722"
+  },
+  {
+    "id": "xiao_obi_bu_yu",
+    "name": "小奥比捕鱼",
+    "nameEn": "Little Aobi Fishing",
+    "description": "和小奥比一起出海捕鱼，网住最大的鱼！",
+    "category": "休闲益智",
+    "localFile": "games/xiao_obi_bu_yu_oldswf.swf",
+    "size": "617KB",
+    "source": "oldswf.com",
+    "year": 2010,
+    "color": "#2196F3"
+  }
+]

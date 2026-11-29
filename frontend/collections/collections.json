@@ -1,0 +1,52 @@
+[
+    {
+        "id": "aobi-island",
+        "name": "奥比岛小游戏合集",
+        "nameEn": "Aobi Island Games",
+        "description": "重温奥比岛的经典 Flash 小游戏，全部本地运行",
+        "icon": "🏝️",
+        "color": "#FF6B6B",
+        "gameCount": 10,
+        "gamesUrl": "collections/aobi-island/games.json"
+    },
+    {
+        "id": "roco-kingdom",
+        "name": "洛克王国小游戏合集",
+        "nameEn": "Roco Kingdom Games",
+        "description": "洛克王国经典 Flash 小游戏与场景，魔法世界的回忆",
+        "icon": "🧙",
+        "color": "#7E57C2",
+        "gameCount": 4,
+        "gamesUrl": "collections/roco-kingdom/games.json"
+    },
+    {
+        "id": "classic-chinese",
+        "name": "经典中文游戏精选",
+        "nameEn": "Classic Chinese Games",
+        "description": "那些年我们一起玩过的经典中文 Flash 小游戏",
+        "icon": "🎮",
+        "color": "#FF9800",
+        "gameCount": 22,
+        "gamesUrl": "collections/classic-chinese/games.json"
+    },
+    {
+        "id": "classic-mv",
+        "name": "经典歌曲MV合集",
+        "nameEn": "Classic Song MVs",
+        "description": "2000年代风靡网络的经典Flash音乐动画MV，一代人的青春旋律",
+        "icon": "🎵",
+        "color": "#E91E63",
+        "gameCount": 22,
+        "gamesUrl": "collections/classic-mv/games.json"
+    },
+    {
+        "id": "classic-animation",
+        "name": "经典动画合集",
+        "nameEn": "Classic Animations",
+        "description": "闪客时代的传奇动画作品——小小、大话李白、妖言等经典系列",
+        "icon": "🎬",
+        "color": "#1ABC9C",
+        "gameCount": 21,
+        "gamesUrl": "collections/classic-animation/games.json"
+    }
+]

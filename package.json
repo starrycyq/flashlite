@@ -1,0 +1,27 @@
+{
+  "name": "flashlite",
+  "version": "1.0.0",
+  "description": "FlashLite - a lightweight local Flash game & animation library (Tauri + Ruffle)",
+  "scripts": {
+    "tauri": "tauri",
+    "build": "tauri build",
+    "dev": "tauri dev"
+  },
+  "keywords": [
+    "flash",
+    "swf",
+    "ruffle",
+    "tauri",
+    "retro"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/starrycyq/flashlite.git"
+  },
+  "author": "starrycyq",
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.11.2"
+  }
+}

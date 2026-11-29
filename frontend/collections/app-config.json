@@ -1,0 +1,65 @@
+{
+    "resources": [
+        {
+            "name": "Flash保存计划",
+            "description": "12,000+ SWF 归档，支持SHA256下载",
+            "icon": "📦",
+            "url": "https://flash.zczc.cz"
+        },
+        {
+            "name": "Internet Archive",
+            "description": "海量 Flash 游戏与动画存档",
+            "icon": "🏛️",
+            "url": "https://archive.org/details/softwarelibrary_flash"
+        },
+        {
+            "name": "Flashpoint",
+            "description": "100,000+ 游戏的终极存档项目",
+            "icon": "🎯",
+            "url": "https://bluemaxima.org/flashpoint/"
+        },
+        {
+            "name": "Newgrounds",
+            "description": "经典 Flash 游戏社区",
+            "icon": "🌟",
+            "url": "https://www.newgrounds.com/"
+        }
+    ],
+    "museum": [
+        {
+            "id": "mofa_xueyuan",
+            "name": "魔法学院",
+            "nameEn": "Magic Academy",
+            "file": "magic_academy.swf",
+            "desc": "洛克王国的心脏，小魔法师们学习魔法的地方。格里芬院长在这里教导一代又一代的洛克，传承着魔法的智慧与责任。"
+        },
+        {
+            "id": "tushuguan",
+            "name": "图书馆",
+            "nameEn": "Library",
+            "file": "library.swf",
+            "desc": "藏有无数魔法典籍的巨大图书馆。每个小洛克都可以在这里查阅古老的魔法书，学习强大的咒语。"
+        },
+        {
+            "id": "fengji_weiyuan",
+            "name": "风纪委员会所",
+            "nameEn": "Discipline Committee Office",
+            "file": "discipline_office.swf",
+            "desc": "维护洛克王国秩序的机构。风纪委员们在这里处理日常事务，确保每个小洛克都能安全快乐地成长。"
+        },
+        {
+            "id": "jinji_shufang",
+            "name": "禁忌的书房",
+            "nameEn": "Forbidden Study",
+            "file": "forbidden_study.swf",
+            "desc": "尘封着黑暗魔法知识的禁地。唯有最优秀的小洛克才能在这里接触到高深的魔法奥秘。"
+        },
+        {
+            "id": "tongxin_shanding",
+            "name": "同心山顶",
+            "nameEn": "Heart Mountain Summit",
+            "file": "heart_summit.swf",
+            "desc": "洛克王国最高的山峰，站在山顶可以俯瞰整个王国。据说在日落时分，魔法能量最为浓郁。"
+        }
+    ]
+}
