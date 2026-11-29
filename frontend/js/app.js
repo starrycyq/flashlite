@@ -394,8 +394,20 @@ function filterGames() {
 
 // ===================== PLAYER =====================
 
-function playGame(game, baseUrl) {
+async function playGame(game, baseUrl) {
     if (game.id === '__museum__') { startMuseum(baseUrl); return }
+
+    // 预置合集的 SWF 不随安装包分发：先确认文件存在，避免进入播放页后只看到 Ruffle 报错。
+    if (tauri && game.localFile && !game.localFile.startsWith('_imports/')) {
+        const collectionId = game.collectionId || state.currentCollectionId
+        try {
+            await tauri.core.invoke('resolve_swf_path', { collectionId, localFile: game.localFile })
+        } catch (_) {
+            showToast('该游戏文件未随安装包提供，请先在「导入」中导入本地 SWF，或按 SHA256 下载后重试', 'error', 8000)
+            return
+        }
+    }
+
     cleanupOverlays()
     state.currentGame = game
     state.currentBaseUrl = baseUrl
