@@ -1,0 +1,95 @@
+# FlashLite — Agent Guide
+
+FlashLite is a local Flash library: Ruffle plays SWF files, collections and settings live in plain JSON files.
+This file is written for agents. Use the interfaces below; do not modify the frontend.
+
+## In one minute
+
+- The GUI **plays and displays**; the agent **finds, imports, organizes**.
+- GUI, CLI and MCP read/write the same files under `%LOCALAPPDATA%\FlashLite\data\`:
+  - `collections.json` — collections and entries (single source of truth)
+  - `app-config.json` — appearance and layout (agent-editable)
+  - `_imports\*.swf` — the actual files
+- After external edits, the GUI refreshes when its window regains focus.
+
+## Install for the user
+
+Windows installers are on GitHub Releases (`starrycyq/flashlite`), installed to `%LOCALAPPDATA%\FlashLite`.
+The data layout above applies as-is; no extra setup.
+
+## Connect MCP (recommended)
+
+`mcp/server.mjs` is a stdio MCP server. Register it:
+
+```json
+{
+  "mcpServers": {
+    "flashlite": {
+      "command": "node",
+      "args": ["<repo>/mcp/server.mjs"]
+    }
+  }
+}
+```
+
+Tools:
+
+| Tool | Purpose |
+|---|---|
+| `list_collections` | list collections and counts (`detail:true` for entries) |
+| `add_swf_to_collection` | import files/directories straight into a collection, dedupe by sha256 |
+| `search_archive` | search flash.zczc.cz by keyword, returns archive IDs and titles |
+| `import_from_url` | give a URL or archive ID: resolve title + hash, download, add to collection |
+| `get_config` / `set_config` | read/write appearance config (`ui.columns=3` or a preset) |
+| `rename_game` | rename an entry |
+| `export_collection` | copy SWFs and write manifest.json |
+
+Errors come back as `{"ok":false,"code":"...","error":"..."}`; branch on `code`, not on the message.
+
+## Equivalent CLI
+
+```bash
+node cli/flashlite-cli.mjs collections
+node cli/flashlite-cli.mjs search "MV" --limit 5
+node cli/flashlite-cli.mjs from-url https://flash.zczc.cz/flash/07N2-2XX1-KZSD --collection "Music MV"
+node cli/flashlite-cli.mjs add D:\swf --collection "My Games"
+node cli/flashlite-cli.mjs download <sha256> --collection "My Games" --name "Title"
+node cli/flashlite-cli.mjs rename <sha256> --name "Title"
+node cli/flashlite-cli.mjs export "Music MV" --out D:\export
+node cli/flashlite-cli.mjs config set ui.columns=3 ui.locale=en home.title="My Library"
+node cli/flashlite-cli.mjs config preset night
+```
+
+All commands print JSON; failures exit 1 with `{"ok":false,"code":"...","error":"..."}`.
+
+## What configuration can change (the DIY boundary)
+
+Only `app-config.json`. Never rewrite code under `frontend/`.
+
+```json
+{
+  "ui": {
+    "accent": "#e11d48",       // #RRGGBB
+    "theme": "auto",           // auto | light | dark
+    "locale": "auto",          // auto | zh | en
+    "columns": "auto",         // auto | 2 | 3 | 4
+    "density": "comfortable",  // comfortable | compact
+    "sidebar": "expanded",     // expanded | collapsed
+    "playerFit": "contain"     // contain | width
+  },
+  "home": { "title": "My Flash Library", "subtitle": "", "greeting": true },
+  "collections": { "order": ["name or id"], "hidden": ["name or id"] }
+}
+```
+
+Out-of-range values fall back with a warning. The in-app Appearance panel has the same controls plus a reset.
+
+## Rules
+
+1. **Do not edit code** to restyle the app; express it through configuration.
+2. **Never commit SWF content**; archives are copyrighted, keep them in local `data/_imports`.
+3. **Never bundle proprietary players**; `FlashPlayer.exe` is detected, never distributed.
+4. Large downloads are slow on the archive side; watch `download-progress` or CLI output.
+5. `search_archive` parses third-party HTML; when the site changes, `cli/lib.mjs` needs updating.
+
+> AI生成

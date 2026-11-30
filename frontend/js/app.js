@@ -89,6 +89,7 @@ function escHtml(s) { return String(s).replace(/["&<>]/g, c => ({ '"': '&quot;',
 function showToast(msg, type, duration) {
     type = type || 'info'
     duration = duration || 4000
+    msg = tr(msg)
     const container = document.getElementById('toast-container')
     const t = document.createElement('div')
     t.className = 'toast toast-' + type
@@ -108,8 +109,8 @@ function showConfirm(title, message) {
     return new Promise(resolve => {
         confirmResolve = resolve
         const modal = document.getElementById('confirm-modal')
-        document.getElementById('confirm-title').textContent = title
-        document.getElementById('confirm-message').textContent = message
+        document.getElementById('confirm-title').textContent = tr(title)
+        document.getElementById('confirm-message').textContent = tr(message)
         modal.classList.remove('hidden')
     })
 }
@@ -138,7 +139,7 @@ function navigateTo(page, collectionId) {
 
     const pageTitles = { home: '合集', imported: '已导入的游戏', about: '关于' }
     const pageTitle = document.getElementById('page-title')
-    if (pageTitle && pageTitles[page]) pageTitle.textContent = pageTitles[page]
+    if (pageTitle && pageTitles[page]) pageTitle.textContent = tr(pageTitles[page])
 
     document.getElementById('collection-grid').classList.add('hidden')
     document.getElementById('game-grid').classList.add('hidden')
@@ -195,7 +196,7 @@ function initSidebar() {
     list.innerHTML = ''
     for (const r of resources) {
         const li = document.createElement('li')
-        li.innerHTML = `<span class="sidebar-resource-icon">${svgIcon('external')}</span><span class="sidebar-resource-name">${escHtml(r.name)}</span>`
+        li.innerHTML = `<span class="sidebar-resource-icon">${svgIcon('external')}</span><span class="sidebar-resource-name">${escHtml(tr(r.name))}</span>`
         li.addEventListener('click', () => openExternalUrl(r.url))
         list.appendChild(li)
     }
@@ -211,7 +212,8 @@ function renderCollections() {
     const cfg = getAppConfig()
     const pageTitle = document.getElementById('page-title')
     if (pageTitle && state.currentPage === 'home') {
-        pageTitle.textContent = cfg.home.title || '我的 Flash 收藏'
+        const configured = cfg.home.title || ''
+        pageTitle.textContent = (!configured || configured === '我的 Flash 收藏') ? tr('我的 Flash 收藏') : configured
     }
 
     const grid = document.getElementById('collection-grid')
@@ -235,6 +237,7 @@ function renderCollections() {
             </div>`
         document.getElementById('onboard-import').onclick = () => openImportModal('drop')
         document.getElementById('onboard-import-list').onclick = () => openImportModal('list')
+        translateDom(grid)
         return
     }
 
@@ -253,22 +256,23 @@ function renderCollections() {
             <div class="collection-name-en">${escHtml(col.nameEn || '')}</div>
             <p class="collection-desc">${escHtml(col.description)}</p>
             <span class="collection-count" style="background:${col.color}1a;color:${col.color}">
-                ${col.gameCount > 0 ? col.gameCount + ' 款游戏' : (isCustom ? '0 款游戏' : '即将到来')}
+                ${col.gameCount > 0 ? tr('{n} 款游戏', { n: col.gameCount }) : (isCustom ? tr('0 款游戏') : tr('即将到来'))}
             </span>
             ${isCustom ? '<button class="collection-delete-btn" title="删除合集">' + svgIcon('trash') + '</button>' : ''}
         `
         if (isCustom) {
             card.querySelector('.collection-delete-btn').onclick = async (e) => {
                 e.stopPropagation()
-                if (await showConfirm('删除合集', `确定删除合集「${col.name}」？其中的游戏文件不会被删除。`)) {
+                if (await showConfirm('删除合集', tr('确定删除合集「{name}」？其中的游戏文件不会被删除。', { name: col.name }))) {
                     deleteCustomCollection(col.id)
                     renderCollections()
-                    showToast('已删除合集「' + col.name + '」', 'info')
+                    showToast(tr('已删除合集「{name}」', { name: col.name }), 'info')
                 }
             }
         }
         grid.appendChild(card)
     }
+    translateDom(grid)
 }
 
 // ===================== GAME GRID =====================
@@ -292,10 +296,10 @@ async function showGrid(collectionId) {
     const searchBar = document.getElementById('search-bar')
     searchBar.classList.remove('hidden')
     searchBar.querySelector('#search-input').value = ''
-    searchBar.querySelector('#search-input').placeholder = '搜索 ' + col.name + ' 中的游戏...'
+    searchBar.querySelector('#search-input').placeholder = tr('搜索 {name} 中的游戏...', { name: col.name })
 
     const grid = document.getElementById('game-cards')
-    grid.innerHTML = '<div class="loading">加载中...</div>'
+    grid.innerHTML = '<div class="loading">' + tr('加载中...') + '</div>'
 
     if (col.isCustom && col.games) {
         state.currentGames = col.games
@@ -314,10 +318,10 @@ async function showGrid(collectionId) {
         state.currentGames = [...builtinGames, ...colImported]
         renderGameCards(state.currentGames, '')
     } catch (e) {
-        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">' + svgIcon('alert', 'icon icon-xl') + '</div><h3>加载失败</h3><p>' + escHtml(e.message) + '</p></div>'
+        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">' + svgIcon('alert', 'icon icon-xl') + '</div><h3>' + tr('加载失败') + '</h3><p>' + escHtml(e.message) + '</p></div>'
         const btn = document.createElement('button')
         btn.className = 'btn-primary'
-        btn.textContent = '返回首页'
+        btn.textContent = tr('返回首页')
         btn.addEventListener('click', () => navigateTo('home'))
         grid.querySelector('.empty-state').appendChild(btn)
     }
@@ -330,15 +334,15 @@ function showImportedGames() {
     hideSection('player-container')
     closeAllModals()
 
-    document.getElementById('game-header-title').textContent = '已导入的游戏'
-    document.getElementById('game-header-sub').textContent = '通过本地导入或下载的游戏，包含所有合集标记'
+    document.getElementById('game-header-title').textContent = tr('已导入的游戏')
+    document.getElementById('game-header-sub').textContent = tr('通过本地导入或下载的游戏，包含所有合集标记')
     const pageTitle = document.getElementById('page-title')
-    if (pageTitle) pageTitle.textContent = '已导入的游戏'
+    if (pageTitle) pageTitle.textContent = tr('已导入的游戏')
 
     const searchBar = document.getElementById('search-bar')
     searchBar.classList.remove('hidden')
     searchBar.querySelector('#search-input').value = ''
-    searchBar.querySelector('#search-input').placeholder = '搜索已导入游戏...'
+    searchBar.querySelector('#search-input').placeholder = tr('搜索已导入游戏...')
 
     loadImportedGames()
     state.currentGames = state.importedGames
@@ -349,7 +353,7 @@ function showImportedGames() {
 function renderGameCards(games, base) {
     const grid = document.getElementById('game-cards')
     if (games.length === 0) {
-        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">' + svgIcon('download', 'icon icon-xl') + '</div><h3>暂无游戏</h3><p>点击右上角「+ 导入」按钮添加游戏</p></div>'
+        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">' + svgIcon('download', 'icon icon-xl') + '</div><h3>' + tr('暂无游戏') + '</h3><p>' + tr('点击右上角「+ 导入」按钮添加游戏') + '</p></div>'
         return
     }
     const isImportView = state.currentCollectionId === '_imports'
@@ -405,7 +409,7 @@ function renderGameCards(games, base) {
                 deleteBtn.onclick = async (e) => {
                     e.stopPropagation()
                     if (isCustomCol) {
-                        if (await showConfirm('移除游戏', '确定从合集移除「' + game.name + '」？')) {
+                        if (await showConfirm('移除游戏', tr('确定从合集移除「{name}」？', { name: game.name }))) {
                             const col = getCustomCollections().find(c => c.id === state.currentCollectionId)
                             if (col) {
                                 const updated = col.games.filter(g => g.id !== game.id)
@@ -416,7 +420,7 @@ function renderGameCards(games, base) {
                             }
                         }
                     } else {
-                        if (await showConfirm('删除游戏', '确定删除「' + game.name + '」？若没有其他合集引用，会同时删除 SWF 文件。')) {
+                        if (await showConfirm('删除游戏', tr('确定删除「{name}」？若没有其他合集引用，会同时删除 SWF 文件。', { name: game.name }))) {
                             const sharedByCollection = getCustomCollections().some(c =>
                                 (c.games || []).some(g => g.localFile === game.localFile && g.id !== game.id))
                             const sharedByImport = getImportedGames().some(g => g.localFile === game.localFile && g.id !== game.id)
@@ -444,6 +448,7 @@ function renderGameCards(games, base) {
         }
         grid.appendChild(card)
     }
+    translateDom(grid)
 }
 
 function filterGames() {
@@ -835,7 +840,7 @@ function backupAllSaves() {
     }))
     const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' })
     downloadBlob(blob, 'saves_backup.json')
-    showToast('已备份 ' + saves.length + ' 个存档', 'success')
+    showToast(tr('已备份 {n} 个存档', { n: saves.length }), 'success')
 }
 
 async function restoreSaves(file) {
@@ -855,7 +860,7 @@ async function restoreSaves(file) {
             }
         }
         renderSaveList()
-        showToast('已恢复 ' + restored + ' 个存档', 'success')
+        showToast(tr('已恢复 {n} 个存档', { n: restored }), 'success')
     } catch (e) {
         showToast('恢复失败: ' + e, 'error')
     }
@@ -906,7 +911,7 @@ function createNewCollection() {
     closeNewCollectionModal()
     initImportDestSelectors()
     navigateTo('home')
-    showToast('合集「' + name + '」已创建！可以通过「+ 导入」添加游戏', 'success')
+    showToast(tr('合集「{name}」已创建！可以通过「+ 导入」添加游戏', { name }), 'success')
 }
 
 // ===================== ABOUT PAGE =====================
@@ -924,7 +929,7 @@ function showAboutPage() {
     list.innerHTML = ''
     for (const r of resources) {
         const li = document.createElement('li')
-        li.innerHTML = `<span class="about-resource-icon">${svgIcon('external')}</span><div class="about-resource-info"><strong>${escHtml(r.name)}</strong><small>${escHtml(r.description)}</small></div>`
+        li.innerHTML = `<span class="about-resource-icon">${svgIcon('external')}</span><div class="about-resource-info"><strong>${escHtml(tr(r.name))}</strong><small>${escHtml(tr(r.description))}</small></div>`
         li.addEventListener('click', () => openExternalUrl(r.url))
         list.appendChild(li)
     }
@@ -936,7 +941,7 @@ function initImportDestSelectors() {
     const importSelect = document.getElementById('import-dest-select')
     const downloadSelect = document.getElementById('download-dest-select')
 
-    const options = ['<option value="_imports">独立导入目录</option>']
+    const options = ['<option value="_imports">' + tr('独立导入目录') + '</option>']
     for (const col of getAllCollections()) {
         if (col.isCustom) {
             options.push('<option value="' + col.id + '">' + escHtml(col.name) + '</option>')
@@ -1074,7 +1079,7 @@ function exportCollections() {
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
     downloadBlob(blob, 'flashlite-collections.json')
-    showToast('已导出 ' + cols.length + ' 个合集', 'success')
+    showToast(tr('已导出 {n} 个合集', { n: cols.length }), 'success')
 }
 
 async function handleFileDrop(files) {
@@ -1227,7 +1232,7 @@ async function handleFileDrop(files) {
     }
 
     if (successCount > 0) {
-        showToast('成功导入 ' + successCount + ' 个 SWF 文件', 'success')
+        showToast(tr('成功导入 {n} 个 SWF 文件', { n: successCount }), 'success')
         setTimeout(() => {
             loadImportedGames()
             if (selectedDest === '_imports') {
@@ -1278,7 +1283,7 @@ async function startDownload() {
             const result = await tauri.core.invoke('download_swf', { sha256: sha, outputDir: importDir })
             if (progress) progress.classList.add('hidden')
             if (result.success) {
-                showDownloadStatus('下载成功，共 ' + result.size_bytes + ' 字节', true)
+                showDownloadStatus(tr('下载成功，共 {n} 字节', { n: result.size_bytes }), true)
                 const fileName = sha.substring(0, 16) + '.swf'
                 let header = null
                 try {
@@ -1316,11 +1321,11 @@ async function startDownload() {
                 playBtn.classList.remove('hidden')
                 showToast('下载成功：' + gameInfo.name, 'success')
             } else {
-                showDownloadStatus('失败：' + result.message, false)
+                showDownloadStatus(tr('失败：{msg}', { msg: result.message }), false)
             }
         } catch (e) {
             if (progress) progress.classList.add('hidden')
-            showDownloadStatus('下载失败: ' + e, false)
+            showDownloadStatus(tr('下载失败: {msg}', { msg: e }), false)
         }
     } else {
         showDownloadStatus('下载功能仅限 Tauri 桌面应用内使用', false)
@@ -1345,8 +1350,8 @@ function bindDownloadProgress() {
             status.className = 'download-status'
             status.classList.remove('hidden')
             status.textContent = total > 0
-                ? `下载中 ${pct}%（${mb(received)} / ${mb(total)} MB）`
-                : `下载中（${mb(received)} MB）`
+                ? tr('下载中 {p}%（{a} / {b} MB）', { p: pct, a: mb(received), b: mb(total) })
+                : tr('下载中（{a} MB）', { a: mb(received) })
         }
     })
 }
@@ -1384,15 +1389,15 @@ function removeImportedGameByFilename(filename) {
 function showDownloadStatus(msg, ok) {
     const s = document.getElementById('download-status')
     s.className = 'download-status ' + (ok ? 'success' : 'error')
-    s.innerHTML = msg
+    s.innerHTML = tr(msg)
     s.classList.remove('hidden')
     if (!ok) {
         const hints = []
         if (msg.includes('代理') || msg.includes('proxy') || msg.includes('connect')) {
-            hints.push('提示：如使用了 VPN/代理，可尝试设置环境变量 <code>FLASHLITE_NO_PROXY=1</code> 后重启应用')
+            hints.push(tr('提示：如使用了 VPN/代理，可尝试设置环境变量 <code>FLASHLITE_NO_PROXY=1</code> 后重启应用'))
         }
         if (msg.includes('timeout') || msg.includes('超时')) {
-            hints.push('提示：连接超时，可能是网络不稳定或源站不可达')
+            hints.push(tr('提示：连接超时，可能是网络不稳定或源站不可达'))
         }
         if (hints.length > 0) {
             s.innerHTML += '<br><span style="font-size:0.85em;opacity:0.8">' + hints.join('<br>') + '</span>'
@@ -1430,13 +1435,14 @@ function openEditGameModal(game) {
     const collSelect = document.getElementById('edit-collection-id')
     const customCols = getCustomCollections()
     const currentColl = game.collectionId || '_imports'
-    collSelect.innerHTML = '<option value="_imports">独立导入目录</option>'
+    collSelect.innerHTML = '<option value="_imports">' + tr('独立导入目录') + '</option>'
     for (const col of customCols) {
         collSelect.innerHTML += '<option value="' + col.id + '">' + escHtml(col.name) + '</option>'
     }
     collSelect.value = currentColl
 
     openModal('edit-game-modal')
+    translateDom(document.getElementById('edit-game-modal'))
 }
 
 async function saveEditGame() {
@@ -1652,6 +1658,7 @@ function syncAppearanceUi() {
         })
     }
     mark('#appearance-theme', ui.theme, 'value')
+    mark('#appearance-locale', ui.locale, 'value')
     mark('#appearance-columns', ui.columns, 'value')
     mark('#appearance-density', ui.density, 'value')
     mark('#appearance-sidebar', ui.sidebar, 'value')
@@ -1672,6 +1679,7 @@ async function openAppearanceModal() {
         } catch (_) { pathEl.textContent = '配置文件：data/app-config.json' }
     }
     openModal('appearance-modal')
+    translateDom(document.getElementById('appearance-modal'))
 }
 
 function bindAppearance() {
@@ -1693,6 +1701,7 @@ function bindAppearance() {
         })
     }
     bindSegmented('appearance-theme', 'ui', 'theme')
+    bindSegmented('appearance-locale', 'ui', 'locale')
     bindSegmented('appearance-columns', 'ui', 'columns')
     bindSegmented('appearance-density', 'ui', 'density')
     bindSegmented('appearance-sidebar', 'ui', 'sidebar')
@@ -1741,6 +1750,14 @@ function bindAppearance() {
 }
 
 // ===================== 外部改动同步（CLI / agent 写入） =====================
+
+document.addEventListener('flashlite:locale', () => {
+    try {
+        if (state.currentPage === 'home') renderCollections()
+        else if (state.currentPage === 'imported') showImportedGames()
+        else if (state.currentPage === 'collection' && state.currentCollectionId) showGrid(state.currentCollectionId)
+    } catch (_) { }
+})
 
 let _lastLibraryStamp = ''
 

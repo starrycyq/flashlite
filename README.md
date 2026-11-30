@@ -136,7 +136,7 @@ MCP 配置示例（Claude Desktop、TeleAgent 等）：
 
 ```json
 {
-  "ui": { "accent": "#e11d48", "theme": "auto", "columns": "auto", "density": "comfortable", "sidebar": "expanded", "playerFit": "contain" },
+  "ui": { "accent": "#e11d48", "theme": "auto", "locale": "auto", "columns": "auto", "density": "comfortable", "sidebar": "expanded", "playerFit": "contain" },
   "home": { "title": "我的 Flash 收藏", "subtitle": "", "greeting": true },
   "collections": { "order": [], "hidden": [] }
 }

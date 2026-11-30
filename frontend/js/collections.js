@@ -11,6 +11,7 @@ const LS_IMPORTS = 'flashlite_imported_games'
 
 const CONFIG_ENUMS = {
     'ui.theme': ['auto', 'light', 'dark'],
+    'ui.locale': ['auto', 'zh', 'en'],
     'ui.columns': ['auto', '2', '3', '4'],
     'ui.density': ['comfortable', 'compact'],
     'ui.sidebar': ['expanded', 'collapsed'],
@@ -25,7 +26,7 @@ const THEME_PRESETS = {
 
 const FALLBACK_CONFIG = {
     version: 2,
-    ui: { accent: '#e11d48', theme: 'auto', columns: 'auto', density: 'comfortable', sidebar: 'expanded', playerFit: 'contain' },
+    ui: { accent: '#e11d48', theme: 'auto', locale: 'auto', columns: 'auto', density: 'comfortable', sidebar: 'expanded', playerFit: 'contain' },
     home: { title: '我的 Flash 收藏', subtitle: '收集、整理、随时重温', greeting: true },
     collections: { order: [], hidden: [] },
     resources: [
@@ -361,6 +362,7 @@ function applyUiConfig() {
     root.dataset.density = ui.density
     root.dataset.sidebar = ui.sidebar
     root.dataset.playerfit = ui.playerFit
+    if (typeof setLocale === 'function') setLocale(ui.locale || 'auto')
 }
 
 async function reloadUiConfig() {

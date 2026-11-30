@@ -1,5 +1,8 @@
 # FlashLite — Agent 使用说明
 
+> English version: [AGENTS.en.md](AGENTS.en.md)
+> 英文版：AGENTS.en.md
+
 FlashLite 是一个本地 Flash 内容管理器：用 Ruffle 播放 SWF，合集与配置存在本地文件里。
 这个文件写给 agent 看：按下面的接口操作，不要改前端代码。
 
@@ -68,7 +71,7 @@ node cli/flashlite-cli.mjs config preset night
 {
   "ui": {
     "accent": "#e11d48",        // #RRGGBB
-    "theme": "auto",            // auto | light | dark
+    "theme": "auto",            // auto | light | dark`n    "locale": "auto",          // auto | zh | en
     "columns": "auto",          // auto | 2 | 3 | 4
     "density": "comfortable",   // comfortable | compact
     "sidebar": "expanded",      // expanded | collapsed

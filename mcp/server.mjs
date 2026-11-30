@@ -342,7 +342,18 @@ async function handleLine(line) {
       const result = await callTool(params?.name, params?.arguments || {});
       reply(id, textResult(result));
     } catch (err) {
-      reply(id, textResult({ ok: false, error: err.message }, true));
+      const msg = String(err.message || err);
+      const rules = [
+        [/^缺少参数/, 'BAD_ARGS'],
+        [/不存在/, 'NOT_FOUND'],
+        [/未知工具/, 'UNKNOWN_TOOL'],
+        [/^没有找到条目/, 'ENTRY_NOT_FOUND'],
+        [/^没有这个合集/, 'COLLECTION_NOT_FOUND'],
+        [/^download failed/, 'DOWNLOAD_FAILED'],
+        [/invalid sha256/, 'INVALID_SHA256'],
+      ];
+      const hit = rules.find(([re]) => re.test(msg));
+      reply(id, textResult({ ok: false, code: hit ? hit[1] : 'ERROR', error: msg }, true));
     }
     return;
   }

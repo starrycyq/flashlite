@@ -334,7 +334,7 @@
                         </div>
                         <input type="text" id="download-name" class="input-text" placeholder="显示名称（可选，留空则用哈希命名）" maxlength="80">
                         <div id="download-progress" class="download-progress hidden"><div class="download-progress-bar"></div></div>
-                        <p class="downloader-hint">源站: <a href="https://flash.zczc.cz"
+                        <p class="downloader-hint" data-i18n-html="import.downloadHint">源站: <a href="https://flash.zczc.cz"
                                 target="_blank">flash.zczc.cz</a> — 按 SHA256 取原档。想把链接直接入库，交给 agent 用 <code>from-url</code>。</p>
                         <div id="download-status" class="download-status hidden"></div>
                         <button id="btn-play-downloaded" class="btn-primary hidden" style="margin-top:12px"><svg class="icon"><use href="#i-gamepad"></use></svg>立即游玩</button>
@@ -343,7 +343,7 @@
                 <div id="import-tab-list" class="import-tab-content hidden">
                     <div class="list-panel">
                         <h3 class="section-title">合集清单（JSON）</h3>
-                        <p class="list-hint">清单只包含合集与游戏元数据，不含 SWF 文件。条目里的文件字段会归一为
+                        <p class="list-hint" data-i18n-html="import.listHint">清单只包含合集与游戏元数据，不含 SWF 文件。条目里的文件字段会归一为
                             <code>_imports/文件名</code>，把同名 SWF 导入后即可播放。</p>
                         <div class="list-actions">
                             <button id="btn-import-list" class="btn-primary">选择 JSON 文件</button>
@@ -480,6 +480,15 @@
                 <p class="appearance-hint">这里的设置写在 <code>data/app-config.json</code>，agent 也可以直接改这个文件。</p>
 
                 <div class="form-group">
+                    <label>语言</label>
+                    <div class="segmented" id="appearance-locale">
+                        <button data-value="auto">跟随系统</button>
+                        <button data-value="zh">简体中文</button>
+                        <button data-value="en">English</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
                     <label>主题</label>
                     <div class="segmented" id="appearance-theme">
                         <button data-value="auto">跟随系统</button>
@@ -594,6 +603,7 @@
         onclick="document.querySelector('.app-layout').classList.remove('sidebar-mobile-open')"></div>
 
     <script src="ruffle/ruffle.js"></script>
+    <script src="js/i18n.js"></script>
     <script src="js/collections.js"></script>
     <script src="js/app.js"></script>
 </body>

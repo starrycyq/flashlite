@@ -9,7 +9,7 @@
     "app": {
         "windows": [
             {
-                "title": "FlashLite - 怀旧 Flash 合集",
+                "title": "FlashLite",
                 "width": 1100,
                 "height": 800,
                 "minWidth": 800,

@@ -80,7 +80,7 @@ MCP tools: `list_collections`, `add_swf_to_collection`, `search_archive`, `impor
 
 ```json
 {
-  "ui": { "accent": "#e11d48", "theme": "auto", "columns": "auto", "density": "comfortable", "sidebar": "expanded", "playerFit": "contain" },
+  "ui": { "accent": "#e11d48", "theme": "auto", "locale": "auto", "columns": "auto", "density": "comfortable", "sidebar": "expanded", "playerFit": "contain" },
   "home": { "title": "My Flash Library", "subtitle": "", "greeting": true },
   "collections": { "order": [], "hidden": [] }
 }

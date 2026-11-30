@@ -2219,3 +2219,19 @@ html, body {
 [data-theme="dark"] {
     color-scheme: dark;
 }
+
+/* 英文文案较长：避免小按钮折行 */
+.import-dest-selector .btn-sm,
+.btn-sm {
+    white-space: nowrap;
+}
+
+.import-dest-selector {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* 滚动区域底部留白，避免最后一项贴着页脚 */
+.content {
+    padding-bottom: 40px;
+}

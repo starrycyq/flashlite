@@ -281,6 +281,22 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(JSON.stringify({ ok: false, error: err.message }));
-  process.exit(1);
+  const msg = String(err.message || err)
+  const rules = [
+    [/^用法[:：]/, 'BAD_ARGS', 'Usage error. Run with --help for usage.'],
+    [/^未知命令|^未知 config/, 'UNKNOWN_COMMAND', 'Unknown command. Run with --help.'],
+    [/不存在/, 'NOT_FOUND', 'File or entry not found.'],
+    [/invalid sha256/, 'INVALID_SHA256', 'Invalid SHA256: expected 64 hex characters.'],
+    [/^download failed/, 'DOWNLOAD_FAILED', 'Download failed (network or archive unavailable).'],
+    [/^没有这个合集/, 'COLLECTION_NOT_FOUND', 'Collection not found.'],
+    [/^没有找到条目/, 'ENTRY_NOT_FOUND', 'Entry not found.'],
+    [/^不是 \.swf/, 'NOT_SWF', 'Not a .swf file.'],
+    [/^读取 .* 失败|不是合法|不是合法的 JSON/, 'BAD_LIBRARY', 'Invalid or unreadable library/config JSON.'],
+    [/^配置格式/, 'BAD_CONFIG', 'Config must use group.key=value.'],
+  ]
+  const hit = rules.find(([re]) => re.test(msg))
+  const code = hit ? hit[1] : 'ERROR'
+  const errorEn = hit ? hit[2] : 'Unexpected error.'
+  console.error(JSON.stringify({ ok: false, code, error: msg, error_en: errorEn }))
+  process.exit(1)
 });
