@@ -1,4 +1,6 @@
 window.RufflePlayer = window.RufflePlayer || {}
+window.addEventListener('unhandledrejection', (e) => { console.log('unhandled rejection:', e.reason?.message || e.reason) })
+window.addEventListener('error', (e) => { console.log('window error:', e.message) })
 const RUFFLE_BASE_CONFIG = {
     quality: 'high', wmode: 'window', letterbox: 'on', splashScreen: false,
     preloader: false, unmuteOverlay: 'hidden', allowScriptAccess: true,
@@ -171,222 +173,15 @@ async function generateThumbnail(game) {
             for (const col of lib.collections) {
                 for (const g of col.games) {
                     if (g.sha256 === game.sha256) g.thumb = game.thumb
-                }
             }
-            for (const g of lib.imports) {
-                if (g.sha256 === game.sha256) g.thumb = game.thumb
-            }
-            await flushLibrary()
-        } else {
-            console.log('thumb no good frame:', bestVariance)
-        }
-        _thumbDone.add(game.sha256)
-    } catch (e) {
-        console.log('thumb error:', e.message)
-        _thumbDone.add(game.sha256)
-    } finally {
-        _thumbCache.delete(game.sha256)
-    }
-}
-
-async function ensureThumbnails(games) {
-    if (!tauri) return
-    const missing = games.filter(g => g.localFile && !g.thumb && g.sha256 && !_thumbDone.has(g.sha256))
-    if (!missing.length) return
-    // 最多同时生成 2 个，避免卡顿
-    for (let i = 0; i < missing.length; i += 2) {
-        const batch = missing.slice(i, i + 2)
-        await Promise.all(batch.map(g => generateThumbnail(g)))
-        // 重新渲染当前可见的卡片
-        if (state.currentGames) renderGameCards(state.currentGames, state.currentBaseUrl || '')
-    }
-}
-
-function escHtml(s) { return String(s).replace(/["&<>]/g, c => ({ '"': '&quot;', '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] || c)) }
-
-// ===================== TOAST =====================
-
-function showToast(msg, type, duration) {
-    type = type || 'info'
-    duration = duration || 4000
-    msg = tr(msg)
-    const container = document.getElementById('toast-container')
-    const t = document.createElement('div')
-    t.className = 'toast toast-' + type
-    t.innerHTML = msg
-    container.appendChild(t)
-    requestAnimationFrame(() => t.classList.add('toast-visible'))
-    setTimeout(() => {
-        t.classList.remove('toast-visible')
-        t.classList.add('toast-hiding')
-        setTimeout(() => t.remove(), 300)
-    }, duration)
-}
-
-let confirmResolve = null
-
-function showConfirm(title, message) {
-    return new Promise(resolve => {
-        confirmResolve = resolve
-        const modal = document.getElementById('confirm-modal')
-        document.getElementById('confirm-title').textContent = tr(title)
-        document.getElementById('confirm-message').textContent = tr(message)
-        modal.classList.remove('hidden')
-    })
-}
-
-function initConfirmModal() {
-    document.getElementById('confirm-cancel').addEventListener('click', () => {
-        document.getElementById('confirm-modal').classList.add('hidden')
-        if (confirmResolve) { confirmResolve(false); confirmResolve = null }
-    })
-    document.getElementById('confirm-ok').addEventListener('click', () => {
-        document.getElementById('confirm-modal').classList.add('hidden')
-        if (confirmResolve) { confirmResolve(true); confirmResolve = null }
-    })
-}
-
-// ===================== NAVIGATION =====================
-
-function navigateTo(page, collectionId) {
-    state.prevPage = state.currentPage
-    state.currentPage = page
-
-    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('nav-active'))
-    const navMap = { home: 'nav-home', imported: 'nav-imported', about: 'nav-about' }
-    const navEl = document.getElementById(navMap[page])
-    if (navEl) navEl.classList.add('nav-active')
-
-    const pageTitles = { home: '合集', imported: '已导入的游戏', about: '关于' }
-    const pageTitle = document.getElementById('page-title')
-    if (pageTitle && pageTitles[page]) pageTitle.textContent = tr(pageTitles[page])
-
-    document.getElementById('collection-grid').classList.add('hidden')
-    document.getElementById('game-grid').classList.add('hidden')
-    document.getElementById('player-container').classList.add('hidden')
-    document.getElementById('about-page').classList.add('hidden')
-    document.getElementById('search-bar').classList.add('hidden')
-    closeAllModals()
-
-    if (page === 'home') {
-        renderCollections()
-    } else if (page === 'imported') {
-        showImportedGames()
-    } else if (page === 'about') {
-        showAboutPage()
-    } else if (page === 'collection' && collectionId) {
-        showGrid(collectionId)
-    } else if (page === 'player') {
-        // player already showing, don't re-hide
-    } else {
-        renderCollections()
-    }
-}
-
-function showPage(page) {
-    document.getElementById('collection-grid').classList.add('hidden')
-    document.getElementById('game-grid').classList.add('hidden')
-    document.getElementById('player-container').classList.add('hidden')
-    document.getElementById('about-page').classList.add('hidden')
-    document.getElementById(page).classList.remove('hidden')
-}
-
-async function openExternalUrl(url) {
-    try {
-        if (tauri && tauri.opener && tauri.opener.openUrl) {
-            await tauri.opener.openUrl(url)
-        } else {
-            await invokeTauri('open_url', { url: url })
-        }
-    } catch (err) {
-        console.error('打开链接失败:', err)
-        window.open(url, '_blank')
-    }
-}
-
-// ===================== SIDEBAR =====================
-
-function initSidebar() {
-    document.getElementById('nav-home').addEventListener('click', () => navigateTo('home'))
-    document.getElementById('nav-imported').addEventListener('click', () => navigateTo('imported'))
-    document.getElementById('nav-about').addEventListener('click', () => navigateTo('about'))
-
-    const resources = getResources()
-    const list = document.getElementById('sidebar-resources-list')
-    list.innerHTML = ''
-    for (const r of resources) {
-        const li = document.createElement('li')
-        li.innerHTML = `<span class="sidebar-resource-icon">${svgIcon('external')}</span><span class="sidebar-resource-name">${escHtml(tr(r.name))}</span>`
-        li.addEventListener('click', () => openExternalUrl(r.url))
-        list.appendChild(li)
-    }
-}
-
-// ===================== COLLECTIONS =====================
-
-function renderCollections() {
-    cleanupOverlays()
-    destroyRuffle()
-    showPage('collection-grid')
-
-    const cfg = getAppConfig()
-    const pageTitle = document.getElementById('page-title')
-    if (pageTitle && state.currentPage === 'home') {
-        const configured = cfg.home.title || ''
-        pageTitle.textContent = (!configured || configured === '我的 Flash 收藏') ? tr('我的 Flash 收藏') : configured
-    }
-
-    const grid = document.getElementById('collection-grid')
-    grid.innerHTML = ''
-    const allCols = getAllCollections()
-    if (allCols.length === 0) {
-        grid.innerHTML = `
-            <div class="empty-state onboarding">
-                <div class="empty-icon">${svgIcon('grid', 'icon icon-xl')}</div>
-                <h3>还没有合集</h3>
-                <p class="onboarding-lead">FlashLite 不内置任何 SWF 内容。先导入你自己的收藏，或载入一份合集清单。</p>
-                <div class="onboarding-steps">
-                    <div class="onboarding-step"><span class="step-index">1</span><div><strong>导入 SWF</strong><p>拖拽或选择文件，支持多选</p></div></div>
-                    <div class="onboarding-step"><span class="step-index">2</span><div><strong>按 SHA256 下载</strong><p>从公共存档站按哈希获取</p></div></div>
-                    <div class="onboarding-step"><span class="step-index">3</span><div><strong>自动建立合集</strong><p>可随时重命名、归类</p></div></div>
-                </div>
-                <div class="onboarding-actions">
-                    <button id="onboard-import" class="btn-primary">导入 SWF</button>
-                    <button id="onboard-import-list" class="btn-outline">导入合集清单</button>
-                </div>
-            </div>`
-        document.getElementById('onboard-import').onclick = () => openImportModal('drop')
-        document.getElementById('onboard-import-list').onclick = () => openImportModal('list')
-        translateDom(grid)
-        return
-    }
-
-    for (const col of allCols) {
-        const card = document.createElement('div')
-        card.className = 'collection-card'
-        if (col.gamesUrl || col.games) {
-            card.onclick = () => navigateTo('collection', col.id)
-        } else {
-            card.className += ' collection-card--coming'
-        }
-        const isCustom = col.isCustom
-        card.innerHTML = `
-            <div class="collection-icon" style="background:${col.color}22;color:${col.color}">${svgIcon(iconFromValue(col.icon), 'icon icon-lg')}</div>
-            <h3>${escHtml(col.name)}</h3>
-            <div class="collection-name-en">${escHtml(col.nameEn || '')}</div>
-            <p class="collection-desc">${escHtml(col.description)}</p>
-            <span class="collection-count" style="background:${col.color}1a;color:${col.color}">
-                ${col.gameCount > 0 ? tr('{n} 款游戏', { n: col.gameCount }) : (isCustom ? tr('0 款游戏') : tr('即将到来'))}
-            </span>
-            ${isCustom ? '<button class="collection-delete-btn" title="删除合集">' + svgIcon('trash') + '</button>' : ''}
-        `
-        if (isCustom) {
-            card.querySelector('.collection-delete-btn').onclick = async (e) => {
-                e.stopPropagation()
-                if (await showConfirm('删除合集', tr('确定删除合集「{name}」？其中的游戏文件不会被删除。', { name: col.name }))) {
-                    deleteCustomCollection(col.id)
-                    renderCollections()
-                    showToast(tr('已删除合集「{name}」', { name: col.name }), 'info')
+            const thumbBtn = card.querySelector('.game-thumb-btn')
+            if (thumbBtn) {
+                thumbBtn.onclick = async (e) => {
+                    e.stopPropagation()
+                    thumbBtn.disabled = true
+                    thumbBtn.title = tr('生成中...')
+                    await generateThumbnail(game)
+                    renderGameCards(state.currentGames, state.currentBaseUrl || '')
                 }
             }
         }
@@ -521,6 +316,7 @@ function renderGameCards(games, base) {
                 ${canEdit ? '<button class="game-edit-btn" title="编辑卡片信息">' + svgIcon('pencil') + '</button>' : ''}
                 ${canEdit && !isBuiltin && !isCustomCol ? '<button class="game-delete-btn" title="删除">' + svgIcon('trash') + '</button>' : ''}
                 ${canEdit && !isBuiltin && isCustomCol ? '<button class="game-delete-btn" title="从合集移除">' + svgIcon('x') + '</button>' : ''}
+                ${canEdit && !isBuiltin && game.localFile && game.sha256 && !game.thumb ? '<button class="game-thumb-btn" title="生成缩略图">' + svgIcon('image') + '</button>' : ''}
             </div>
         `
 
@@ -574,7 +370,6 @@ function renderGameCards(games, base) {
         grid.appendChild(card)
     }
     translateDom(grid)
-    ensureThumbnails(games)
 }
 
 function filterGames() {
