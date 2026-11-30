@@ -1,0 +1,825 @@
+{
+  "version": 1,
+  "collections": [
+    {
+      "name": "奥比岛小游戏合集",
+      "description": "重温奥比岛的经典 Flash 小游戏，全部本地运行",
+      "icon": "🏝️",
+      "color": "#FF6B6B",
+      "games": [
+        {
+          "name": "奥比开心餐厅",
+          "file": "games/abkxct090102_234.swf",
+          "description": "开心餐厅是奥比岛最受欢迎的美食餐厅，快来一起打工帮忙招呼客人吧！",
+          "category": "模拟经营",
+          "year": 2009,
+          "source": "彩虹堂",
+          "size": "629KB",
+          "color": "#FF6B6B"
+        },
+        {
+          "name": "奥比岛泡泡天下",
+          "file": "games/obi_paopao_tianxia.swf",
+          "description": "足足一百关的泡泡龙大作！街机模式的100关通关后会解锁随机模式。",
+          "category": "益智休闲",
+          "year": 2010,
+          "source": "oldswf.com",
+          "size": "395KB",
+          "color": "#6BCB77"
+        },
+        {
+          "name": "奥比元素组组看",
+          "file": "games/obi_yuan_su_zu_zu_kan.swf",
+          "description": "元素之地中有各式各样的元素，快来把他们都组合起来吧！",
+          "category": "益智休闲",
+          "year": 2010,
+          "source": "oldswf.com",
+          "size": "306KB",
+          "color": "#FFD93D"
+        },
+        {
+          "name": "奥比捕鱼",
+          "file": "games/obi_bu_yu.swf",
+          "description": "和小奥比一起去捕鱼吧，看看谁捕的鱼最多！",
+          "category": "休闲益智",
+          "year": 2010,
+          "source": "oldswf.com",
+          "size": "201KB",
+          "color": "#6BCB77"
+        },
+        {
+          "name": "奥比智慧之梦",
+          "file": "games/obi_zhi_hui_zhi_meng.swf",
+          "description": "考验你的智慧，在奥比岛的梦幻世界中解开各种谜题！",
+          "category": "益智休闲",
+          "year": 2009,
+          "source": "oldswf.com",
+          "size": "374KB",
+          "color": "#9B59B6"
+        },
+        {
+          "name": "奥比冰块迷阵",
+          "file": "games/obi_bing_kuai_mi_zhen.swf",
+          "description": "冰雪世界中的解谜游戏，动脑筋闯过每一个关卡！",
+          "category": "益智休闲",
+          "year": 2010,
+          "source": "oldswf.com",
+          "size": "383KB",
+          "color": "#00BCD4"
+        },
+        {
+          "name": "奥比精灵手牵手",
+          "file": "games/obi_jing_ling_shou_qian_shou.swf",
+          "description": "可爱的奥比精灵们手牵手，帮助它们配对成功吧！",
+          "category": "益智休闲",
+          "year": 2010,
+          "source": "oldswf.com",
+          "size": "349KB",
+          "color": "#E91E63"
+        },
+        {
+          "name": "奥比寿司快快吃",
+          "file": "games/obi_shou_si_kuai_kuai_chi.swf",
+          "description": "美味寿司来袭！快速反应，接住掉落的寿司卷！",
+          "category": "休闲益智",
+          "year": 2010,
+          "source": "oldswf.com",
+          "size": "224KB",
+          "color": "#FF9800"
+        },
+        {
+          "name": "奥比减肥记",
+          "file": "games/obi_jian_fei_ji.swf",
+          "description": "帮助小奥比运动减肥，跳起来躲避障碍物！",
+          "category": "动作休闲",
+          "year": 2010,
+          "source": "oldswf.com",
+          "size": "551KB",
+          "color": "#FF5722"
+        },
+        {
+          "name": "小奥比捕鱼",
+          "file": "games/xiao_obi_bu_yu_oldswf.swf",
+          "description": "和小奥比一起出海捕鱼，网住最大的鱼！",
+          "category": "休闲益智",
+          "year": 2010,
+          "source": "oldswf.com",
+          "size": "617KB",
+          "color": "#2196F3"
+        }
+      ]
+    },
+    {
+      "name": "洛克王国小游戏合集",
+      "description": "洛克王国经典 Flash 小游戏与场景，魔法世界的回忆",
+      "icon": "🧙",
+      "color": "#7E57C2",
+      "games": [
+        {
+          "name": "洛克王国猪猪蝠脱险",
+          "file": "games/zhuzhu_fu.swf",
+          "description": "洛克被巫女变成了猪猪蝠，在规定时间内飞到塔顶得到月光照射才能变回洛克。一路危险重重，躲开怪物机关抵达塔顶！",
+          "category": "敏捷",
+          "year": 2011,
+          "source": "4399 / Internet Archive",
+          "size": "1.8MB",
+          "color": "#8BC34A"
+        },
+        {
+          "name": "洛克王国之魔法守护者",
+          "file": "games/magic_guardian.swf",
+          "description": "小魔法师来到洛克王国中，师傅赋予她一项任务——用魔棒铲除城堡中的怪物，成功后可获得神秘礼物。",
+          "category": "敏捷",
+          "year": 2011,
+          "source": "Internet Archive",
+          "size": "501KB",
+          "color": "#7E57C2"
+        },
+        {
+          "name": "翻翻看",
+          "file": "games/fanfan_kan.swf",
+          "description": "洛克王国的翻牌配对游戏，翻开卡片找到相同的图案配对，考验你的记忆力！",
+          "category": "益智",
+          "year": 2011,
+          "source": "Internet Archive",
+          "size": "1.1MB",
+          "color": "#FF9800"
+        }
+      ]
+    },
+    {
+      "name": "经典中文游戏精选",
+      "description": "那些年我们一起玩过的经典中文 Flash 小游戏",
+      "icon": "🎮",
+      "color": "#FF9800",
+      "games": [
+        {
+          "name": "黄金矿工双人版",
+          "file": "games/gold_miner_2p.swf",
+          "description": "经典黄金矿工双人版！和好友一起比拼谁赚的钱多，用钩爪抓住金矿、钻石和宝箱。",
+          "category": "敏捷",
+          "year": 2010,
+          "source": "Internet Archive",
+          "size": "109KB",
+          "color": "#FFD700"
+        },
+        {
+          "name": "割绳子",
+          "file": "games/cut_the_rope.swf",
+          "description": "经典益智游戏！滑动手指割断绳子，让可爱的小怪兽吃到糖果。物理模拟，趣味无穷。",
+          "category": "益智",
+          "year": 2011,
+          "source": "Internet Archive",
+          "size": "4.5MB",
+          "color": "#4CAF50"
+        },
+        {
+          "name": "冰淇凌坏蛋",
+          "file": "games/icecream_badguy.swf",
+          "description": "控制冰淇淋小人闯关冒险的经典小游戏。",
+          "category": "动作",
+          "year": 2010,
+          "source": "Internet Archive",
+          "size": "1.7MB",
+          "color": "#FF9800"
+        },
+        {
+          "name": "50层魔塔Flash版",
+          "file": "games/50f_mota.swf",
+          "description": "经典魔塔游戏Flash版！挑战50层魔塔，击败怪物获取钥匙和宝物，层层推进到达塔顶。",
+          "category": "RPG",
+          "year": 2009,
+          "source": "Internet Archive",
+          "size": "231KB",
+          "color": "#9C27B0"
+        },
+        {
+          "name": "国产植物大战僵尸",
+          "file": "games/china_pvz.swf",
+          "description": "国产改编版的植物大战僵尸，用各种植物武器抵御僵尸入侵。",
+          "category": "塔防",
+          "year": 2010,
+          "source": "Internet Archive",
+          "size": "1.0MB",
+          "color": "#8BC34A"
+        },
+        {
+          "name": "南瓜大战僵尸",
+          "file": "games/pumpkin_vs_zombie.swf",
+          "description": "以南瓜为主角的植物大战僵尸变种，保卫家园！",
+          "category": "塔防",
+          "year": 2010,
+          "source": "Internet Archive",
+          "size": "1.9MB",
+          "color": "#FF5722"
+        },
+        {
+          "name": "建筑工大战僵尸",
+          "file": "games/builder_vs_zombie.swf",
+          "description": "建筑工人对抗僵尸的塔防游戏，用各种建筑工具消灭僵尸。",
+          "category": "塔防",
+          "year": 2010,
+          "source": "Internet Archive",
+          "size": "4.4MB",
+          "color": "#795548"
+        },
+        {
+          "name": "闪翼双星-逃离实验室",
+          "file": "games/flash_wings_lab.swf",
+          "description": "闪翼双星系列！控制角色逃离危险实验室，跳跃躲避障碍物到达出口。",
+          "category": "动作",
+          "year": 2010,
+          "source": "Internet Archive",
+          "size": "3.3MB",
+          "color": "#00BCD4"
+        },
+        {
+          "name": "闪翼双星之闪电行动",
+          "file": "games/flash_wings_lightning.swf",
+          "description": "闪翼双星之闪电行动！极限动作闯关，以闪电般的速度通过每个关卡。",
+          "category": "动作",
+          "year": 2010,
+          "source": "Internet Archive",
+          "size": "3.7MB",
+          "color": "#FFD700"
+        },
+        {
+          "name": "粘液实验室2",
+          "file": "games/slime_lab_2.swf",
+          "description": "控制粘液小人闯过各种机关和陷阱，灵活操作才能抵达终点。",
+          "category": "动作",
+          "year": 2010,
+          "source": "Internet Archive",
+          "size": "1.3MB",
+          "color": "#4CAF50"
+        },
+        {
+          "name": "海底食鱼无敌版",
+          "file": "games/feed_the_fish.swf",
+          "description": "控制大鱼在海底吃掉小鱼，不断长大成为海底霸主！无敌版更易通关。",
+          "category": "休闲",
+          "year": 2010,
+          "source": "Flash保存计划",
+          "size": "456KB",
+          "color": "#2196F3"
+        },
+        {
+          "name": "假牙吃豆豆",
+          "file": "games/false_teeth.swf",
+          "description": "控制假牙在迷宫中吃掉所有豆豆，经典吃豆人玩法。",
+          "category": "休闲",
+          "year": 2009,
+          "source": "Internet Archive",
+          "size": "185KB",
+          "color": "#E91E63"
+        },
+        {
+          "name": "精灵五子棋",
+          "file": "games/spirit_gomoku.swf",
+          "description": "与精灵AI对战五子棋，先连成五子者获胜，考验你的棋力。",
+          "category": "棋牌",
+          "year": 2009,
+          "source": "Internet Archive",
+          "size": "199KB",
+          "color": "#673AB7"
+        },
+        {
+          "name": "复活节岛塔防",
+          "file": "games/easter_island_td.swf",
+          "description": "在复活节岛上建造防御塔，抵御敌人入侵。神秘的摩艾石像守护着岛屿。",
+          "category": "塔防",
+          "year": 2010,
+          "source": "Internet Archive",
+          "size": "883KB",
+          "color": "#FF9800"
+        },
+        {
+          "name": "拳皇Wing1.5",
+          "file": "games/kof_wing_15.swf",
+          "description": "闪翼工作室年度力作！拳皇Wing系列巅峰版本，华丽的Flash格斗游戏。简易操作、强劲打击感、爽快连续技、原创必杀技，支持双人对战。",
+          "category": "格斗",
+          "year": 2012,
+          "source": "Flash保存计划",
+          "size": "19.1MB",
+          "color": "#F44336"
+        },
+        {
+          "name": "森林冰火人",
+          "file": "games/fireboy_watergirl.swf",
+          "description": "经典双人合作解谜游戏！控制冰火人去闯过层层机关。一人控制冰人，一人控制火人，互相配合才能过关。",
+          "category": "益智",
+          "year": 2010,
+          "source": "Flash保存计划",
+          "size": "1.8MB",
+          "color": "#FF5722"
+        },
+        {
+          "name": "黄金矿工",
+          "file": "games/gold_miner.swf",
+          "description": "经典单机版黄金矿工！用钩爪抓住金矿和钻石，避开石头才能赚大钱。操控钩子的角度和力度是关键。",
+          "category": "休闲",
+          "year": 2009,
+          "source": "Flash保存计划",
+          "size": "292KB",
+          "color": "#FFD700"
+        },
+        {
+          "name": "是男人就下100层",
+          "file": "games/down_100f.swf",
+          "description": "经典\"是男人\"系列！控制角色在不停下落的平台上不断向下，时间越短难度越大。考验你的反应速度！",
+          "category": "敏捷",
+          "year": 2008,
+          "source": "Flash保存计划",
+          "size": "78KB",
+          "color": "#2196F3"
+        },
+        {
+          "name": "合金弹头",
+          "file": "games/metal_slug.swf",
+          "description": "经典街机射击游戏Flash版！驾驶合金弹头突破敌军防线，拯救战友。炮火连天，子弹横飞！",
+          "category": "射击",
+          "year": 2009,
+          "source": "Flash保存计划",
+          "size": "1.1MB",
+          "color": "#FF9800"
+        },
+        {
+          "name": "闪客快打2",
+          "file": "games/flash_fighter_2.swf",
+          "description": "AndyLaw经典动作游戏！闪客快打系列第二部，横版动作闯关。丰富的连招和武器系统，拳拳到肉的打击感。",
+          "category": "动作",
+          "year": 2008,
+          "source": "Flash保存计划",
+          "size": "2.1MB",
+          "color": "#E91E63"
+        },
+        {
+          "name": "魂斗罗双打DIY完整版",
+          "file": "games/contra_2p.swf",
+          "description": "经典魂斗罗Flash重置版！支持双人合作闯关，重温红白机时代的激情。跑动射击，消灭所有敌人！",
+          "category": "射击",
+          "year": 2010,
+          "source": "Flash保存计划",
+          "size": "1.4MB",
+          "color": "#4CAF50"
+        },
+        {
+          "name": "梦游先生之神秘旅行",
+          "file": "games/mr_snoozleberg.swf",
+          "description": "经典益智系列！梦游先生又在梦游了，帮助他安全回到床上。点击场景中的机关，为他铺平回家的道路。",
+          "category": "益智",
+          "year": 2009,
+          "source": "Flash保存计划",
+          "size": "1.1MB",
+          "color": "#00BCD4"
+        }
+      ]
+    },
+    {
+      "name": "经典歌曲MV合集",
+      "description": "2000年代风靡网络的经典Flash音乐动画MV，一代人的青春旋律",
+      "icon": "🎵",
+      "color": "#E91E63",
+      "games": [
+        {
+          "name": "健康歌",
+          "file": "games/jiankang_ge.swf",
+          "description": "Flash动画MV，跟着节奏一起唱健康歌，快乐运动身体好！",
+          "category": "音乐",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "339.4KB",
+          "color": "#FF6B6B"
+        },
+        {
+          "name": "疯狂歌迷Ⅲ-终极革命",
+          "file": "games/crazy_fan_3.swf",
+          "description": "疯狂歌迷系列第三部！火爆的音乐节奏Flash动画，终极革命的狂欢盛宴。",
+          "category": "音乐",
+          "year": 2006,
+          "source": "Flash保存计划",
+          "size": "2985.8KB",
+          "color": "#E74C3C"
+        },
+        {
+          "name": "疯狂歌迷Ⅱ",
+          "file": "games/crazy_fan_2.swf",
+          "description": "疯狂歌迷系列第二部，动感音乐Flash动画，经典旋律一响起就能唤起回忆。",
+          "category": "音乐",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "5463KB",
+          "color": "#E67E22"
+        },
+        {
+          "name": "大话李白主题曲MTV",
+          "file": "games/libai_mtv.swf",
+          "description": "创梦数码经典作品！大话李白系列主题曲Flash MV，古风与现代的完美结合。",
+          "category": "音乐",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "3379.3KB",
+          "color": "#9B59B6"
+        },
+        {
+          "name": "疯狂歌迷",
+          "file": "games/crazy_fan_1.swf",
+          "description": "经典Flash MV！疯狂歌迷系列开山之作，引领了当年Flash音乐动画的潮流。",
+          "category": "音乐",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "4646.1KB",
+          "color": "#F39C12"
+        },
+        {
+          "name": "小鸭子儿童歌曲",
+          "file": "games/little_duck.swf",
+          "description": "可爱的Flash儿童歌曲MV，小鸭子嘎嘎嘎，陪伴了一代人的童年记忆。",
+          "category": "儿歌",
+          "year": 2003,
+          "source": "Flash保存计划",
+          "size": "1341.9KB",
+          "color": "#F1C40F"
+        },
+        {
+          "name": "小公鸡之歌",
+          "file": "games/little_rooster.swf",
+          "description": "Flash童谣MV，可爱的小公鸡唱着欢快的歌，充满童趣的动画画面。",
+          "category": "儿歌",
+          "year": 2003,
+          "source": "Flash保存计划",
+          "size": "2070.9KB",
+          "color": "#E67E22"
+        },
+        {
+          "name": "雪人MV",
+          "file": "games/snowman_mv.swf",
+          "description": "冬日恋歌！唯美雪人主题Flash音乐动画，温馨浪漫的旋律配上精美的画面。",
+          "category": "音乐",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "804KB",
+          "color": "#00BCD4"
+        },
+        {
+          "name": "中国足球队之歌",
+          "file": "games/china_football.swf",
+          "description": "为中国足球量身打造的Flash MV，曾经点燃了多少人的足球热情。",
+          "category": "音乐",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "2298KB",
+          "color": "#2ECC71"
+        },
+        {
+          "name": "单身情歌",
+          "file": "games/lonely_love_song.swf",
+          "description": "经典情歌Flash MV，单身贵族的心声，旋律优美动听。",
+          "category": "音乐",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "417.1KB",
+          "color": "#E91E63"
+        },
+        {
+          "name": "猪你生日快乐歌",
+          "file": "games/pig_birthday.swf",
+          "description": "创意Flash生日贺卡MV！可爱的小猪形象配上欢乐的生日歌，送祝福必备。",
+          "category": "音乐",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "7780.4KB",
+          "color": "#FF9FF3"
+        },
+        {
+          "name": "流氓演唱会",
+          "file": "games/rogue_concert.swf",
+          "description": "搞笑Flash动画MV！看流氓们的疯狂演唱会，无厘头风格笑到停不下来。",
+          "category": "搞笑",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "1849.8KB",
+          "color": "#2C3E50"
+        },
+        {
+          "name": "谍中谍MV",
+          "file": "games/mission_impossible.swf",
+          "description": "改编自经典电影的Flash MV，特工风格的动作动画配上动感音乐。",
+          "category": "音乐",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "692.3KB",
+          "color": "#34495E"
+        },
+        {
+          "name": "超级动画MTV",
+          "file": "games/super_anim_mtv.swf",
+          "description": "集合了多种Flash风格的超级动画MTV，展现闪客们的创意和才华。",
+          "category": "音乐",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "1719KB",
+          "color": "#1ABC9C"
+        },
+        {
+          "name": "大闹西游主题曲MV",
+          "file": "games/havoc_heaven_mv.swf",
+          "description": "思妙文化经典之作！大闹西游主题曲Flash MV，西游记角色登场献唱。",
+          "category": "音乐",
+          "year": 2006,
+          "source": "Flash保存计划",
+          "size": "4961.3KB",
+          "color": "#F39C12"
+        },
+        {
+          "name": "幸福拍手歌",
+          "file": "games/happy_clap.swf",
+          "description": "经典儿歌Flash MV，拍拍手跺跺脚，一起感受幸福快乐！",
+          "category": "儿歌",
+          "year": 2003,
+          "source": "Flash保存计划",
+          "size": "344.4KB",
+          "color": "#FF6B6B"
+        },
+        {
+          "name": "疯狂歌迷Ⅳ",
+          "file": "games/crazy_fan_4.swf",
+          "description": "疯狂歌迷系列第四部！系列巅峰之作，规模最大阵容最强。",
+          "category": "音乐",
+          "year": 2007,
+          "source": "Flash保存计划",
+          "size": "6952KB",
+          "color": "#C0392B"
+        },
+        {
+          "name": "初登场之MV大串烧",
+          "file": "games/mv_medley.swf",
+          "description": "Flash MV大串烧！多首经典歌曲连播，一部作品体验多种风格。",
+          "category": "音乐",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "1294.6KB",
+          "color": "#8E44AD"
+        },
+        {
+          "name": "音乐动画",
+          "file": "games/music_anim.swf",
+          "description": "纯音乐Flash动画作品，优美的旋律配合精致的画面，沉浸式视听体验。",
+          "category": "音乐",
+          "year": 2003,
+          "source": "Flash保存计划",
+          "size": "1470.8KB",
+          "color": "#16A085"
+        },
+        {
+          "name": "电台情歌",
+          "file": "games/radio_love_song.swf",
+          "description": "深夜电台情歌Flash MV，温暖治愈系音乐动画，触动心弦。",
+          "category": "音乐",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "1406.8KB",
+          "color": "#2980B9"
+        },
+        {
+          "name": "CS之歌",
+          "file": "games/cs_zhige.swf",
+          "description": "经典CS主题Flash MV！回味反恐精英的激情岁月，一代CS玩家的青春记忆。",
+          "category": "音乐",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "1001KB",
+          "color": "#2C3E50"
+        },
+        {
+          "name": "CS之最熟悉的陌生人",
+          "file": "games/cs_familiar_stranger.swf",
+          "description": "CS主题Flash MV，你是我最熟悉的陌生人——在枪林弹雨中相遇的缘分。",
+          "category": "音乐",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "2240KB",
+          "color": "#34495E"
+        }
+      ]
+    },
+    {
+      "name": "经典动画合集",
+      "description": "闪客时代的传奇动画作品——小小、大话李白、妖言等经典系列",
+      "icon": "🎬",
+      "color": "#1ABC9C",
+      "games": [
+        {
+          "name": "小小作品3号",
+          "file": "games/xiaoxiao_3.swf",
+          "description": "小小经典火柴人动画系列第三部！火柴人格斗巅峰之作，动作流畅行云流水，风靡互联网的传奇作品。",
+          "category": "动作动画",
+          "year": 2001,
+          "source": "Flash保存计划",
+          "size": "1377.6KB",
+          "color": "#2C3E50"
+        },
+        {
+          "name": "小小特警完全版",
+          "file": "games/xiaoxiao_police.swf",
+          "description": "小小特警系列完全版！火柴人特警执行特殊任务，惊险刺激的动作场面。",
+          "category": "动作动画",
+          "year": 2002,
+          "source": "Flash保存计划",
+          "size": "1976.3KB",
+          "color": "#2980B9"
+        },
+        {
+          "name": "大话李白第一话",
+          "file": "games/libai_ep1.swf",
+          "description": "创梦数码经典Flash动画系列！穿越时空的大话李白，幽默爆笑的剧情，闪客时代的代表作。",
+          "category": "搞笑动画",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "6679.4KB",
+          "color": "#8E44AD"
+        },
+        {
+          "name": "大话李白第二话",
+          "file": "games/libai_ep2.swf",
+          "description": "大话李白第二话！创梦数码继续带来诗人的奇幻冒险，更多搞笑角色登场。",
+          "category": "搞笑动画",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "5335.7KB",
+          "color": "#9B59B6"
+        },
+        {
+          "name": "大话李白第三话",
+          "file": "games/libai_ep3.swf",
+          "description": "大话李白第三话！剧情渐入高潮，李白大诗人的冒险故事越来越精彩。",
+          "category": "搞笑动画",
+          "year": 2006,
+          "source": "Flash保存计划",
+          "size": "5061.7KB",
+          "color": "#7D3C98"
+        },
+        {
+          "name": "大话李白第四话",
+          "file": "games/libai_ep4.swf",
+          "description": "大话李白第四话！创梦数码经典长篇动画，这一集故事更加曲折离奇。",
+          "category": "搞笑动画",
+          "year": 2006,
+          "source": "Flash保存计划",
+          "size": "7059.9KB",
+          "color": "#6C3483"
+        },
+        {
+          "name": "大话李白第五话",
+          "file": "games/libai_ep5.swf",
+          "description": "大话李白最终话！五话长篇巨制，大话李白系列的完美收官之作。",
+          "category": "搞笑动画",
+          "year": 2007,
+          "source": "Flash保存计划",
+          "size": "10778KB",
+          "color": "#5B2C6F"
+        },
+        {
+          "name": "大话李白预告片",
+          "file": "games/libai_trailer.swf",
+          "description": "大话李白系列预告片！抢先感受创梦数码这部巨作的精彩片段。",
+          "category": "搞笑动画",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "1960.5KB",
+          "color": "#A569BD"
+        },
+        {
+          "name": "妖言第四章",
+          "file": "games/yaoyan_ch4.swf",
+          "description": "左岸数码经典动画系列！妖言第四章，古风悬疑动画，画风唯美剧情引人入胜。",
+          "category": "剧情动画",
+          "year": 2006,
+          "source": "Flash保存计划",
+          "size": "3127.4KB",
+          "color": "#E74C3C"
+        },
+        {
+          "name": "大话西游之一生所爱",
+          "file": "games/dahua_xiyou.swf",
+          "description": "Flash动画版大话西游！演绎至尊宝与紫霞仙子的经典爱情故事。",
+          "category": "剧情动画",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "1109.4KB",
+          "color": "#F39C12"
+        },
+        {
+          "name": "BEYOND发烧友第一期",
+          "file": "games/beyond_fans_1.swf",
+          "description": "致敬BEYOND乐队的Flash动画！摇滚精神永不灭，黄家驹经典歌曲回忆。",
+          "category": "音乐动画",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "4462.8KB",
+          "color": "#2C3E50"
+        },
+        {
+          "name": "妖言第一章",
+          "file": "games/yaoyan_ch1.swf",
+          "description": "妖言系列开篇之作！左岸数码的扛鼎之作，讲述神秘妖界的恩怨情仇。",
+          "category": "剧情动画",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "3241.6KB",
+          "color": "#C0392B"
+        },
+        {
+          "name": "妖言第3章",
+          "file": "games/yaoyan_ch3.swf",
+          "description": "妖言系列第三章！妖界的故事继续展开，画风愈发出彩，剧情更加跌宕。",
+          "category": "剧情动画",
+          "year": 2006,
+          "source": "Flash保存计划",
+          "size": "5783.9KB",
+          "color": "#D35400"
+        },
+        {
+          "name": "妖言第2章",
+          "file": "games/yaoyan_ch2.swf",
+          "description": "妖言系列第二章！延续第一部的精彩，新的角色新的冒险等待着你。",
+          "category": "剧情动画",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "4166.3KB",
+          "color": "#E67E22"
+        },
+        {
+          "name": "70年代生人下动画速写10",
+          "file": "games/born_70s_10.swf",
+          "description": "阿桂经典动画速写作品！记录70年代生人的青春回忆，时代印记跃然纸上。",
+          "category": "剧情动画",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "12743KB",
+          "color": "#27AE60"
+        },
+        {
+          "name": "等你第一百封信",
+          "file": "games/wait_100th_letter.swf",
+          "description": "感人至深的Flash情感动画！用一百封信讲述一个关于等待和爱情的故事。",
+          "category": "剧情动画",
+          "year": 2004,
+          "source": "Flash保存计划",
+          "size": "1275.3KB",
+          "color": "#E91E63"
+        },
+        {
+          "name": "BoBo&ToTo之燕尾蝶第一幕",
+          "file": "games/bobo_toto_swallowtail.swf",
+          "description": "B&T经典作品！BoBo和ToTo的奇幻冒险，燕尾蝶之舞拉开序幕。精致画风堪比日本动画。",
+          "category": "奇幻动画",
+          "year": 2006,
+          "source": "Flash保存计划",
+          "size": "26445.2KB",
+          "color": "#1ABC9C"
+        },
+        {
+          "name": "笑翱轩辕第二篇中秋月饼大盗",
+          "file": "games/xiaoxuanyuan_2.swf",
+          "description": "其卡通动画经典之作！武侠题材Flash动画，搞笑无厘头的江湖故事，中秋月饼引发的血案。",
+          "category": "搞笑动画",
+          "year": 2005,
+          "source": "Flash保存计划",
+          "size": "2679.2KB",
+          "color": "#F1C40F"
+        },
+        {
+          "name": "大话三国桃园三结义",
+          "file": "games/dahua_sg_taoyuan.swf",
+          "description": "ShowGood（创梦数码）经典Flash动画系列开篇！爆笑演绎刘关张桃园三结义，无厘头三国由此开始。",
+          "category": "搞笑动画",
+          "year": 2001,
+          "source": "Flash保存计划",
+          "size": "1376KB",
+          "color": "#27AE60"
+        },
+        {
+          "name": "大话三国温酒斩华雄",
+          "file": "games/dahua_sg_wenjiu.swf",
+          "description": "关羽温酒斩华雄的经典桥段，大话三国式的无厘头演绎，笑料百出的三国名场面。",
+          "category": "搞笑动画",
+          "year": 2001,
+          "source": "Flash保存计划",
+          "size": "1016KB",
+          "color": "#2980B9"
+        },
+        {
+          "name": "大话三国蒋干盗书",
+          "file": "games/dahua_sg_jianggan.swf",
+          "description": "周瑜巧施反间计，蒋干中计盗书。大话三国系列经典一集，三国计谋搞笑版。",
+          "category": "搞笑动画",
+          "year": 2001,
+          "source": "Flash保存计划",
+          "size": "1481KB",
+          "color": "#8E44AD"
+        }
+      ]
+    }
+  ]
+}

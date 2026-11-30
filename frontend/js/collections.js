@@ -1,10 +1,5 @@
-const FALLBACK_COLLECTIONS = [
-    { id: 'aobi-island', name: '奥比岛小游戏合集', nameEn: 'Aobi Island Games', description: '重温奥比岛的经典 Flash 小游戏，全部本地运行', icon: '🏝️', color: '#FF6B6B', gameCount: 10, gamesUrl: 'collections/aobi-island/games.json' },
-    { id: 'roco-kingdom', name: '洛克王国小游戏合集', nameEn: 'Roco Kingdom Games', description: '洛克王国经典 Flash 小游戏与场景，魔法世界的回忆', icon: '🧙', color: '#7E57C2', gameCount: 4, gamesUrl: 'collections/roco-kingdom/games.json' },
-    { id: 'classic-chinese', name: '经典中文游戏精选', nameEn: 'Classic Chinese Games', description: '那些年我们一起玩过的经典中文 Flash 小游戏', icon: '🎮', color: '#FF9800', gameCount: 22, gamesUrl: 'collections/classic-chinese/games.json' },
-    { id: 'classic-mv', name: '经典歌曲MV合集', nameEn: 'Classic Song MVs', description: '2000年代风靡网络的经典Flash音乐动画MV，一代人的青春旋律', icon: '🎵', color: '#E91E63', gameCount: 22, gamesUrl: 'collections/classic-mv/games.json' },
-    { id: 'classic-animation', name: '经典动画合集', nameEn: 'Classic Animations', description: '闪客时代的传奇动画作品——小小、大话李白、妖言等经典系列', icon: '🎬', color: '#1ABC9C', gameCount: 21, gamesUrl: 'collections/classic-animation/games.json' },
-]
+// 开源版不内置任何具体作品合集；合集由用户导入或通过合集清单创建。
+const FALLBACK_COLLECTIONS = []
 
 const FALLBACK_CONFIG = {
     resources: [
@@ -13,13 +8,7 @@ const FALLBACK_CONFIG = {
         { name: 'Flashpoint', description: '100,000+ 游戏的终极存档项目', icon: '🎯', url: 'https://bluemaxima.org/flashpoint/' },
         { name: 'Newgrounds', description: '经典 Flash 游戏社区', icon: '🌟', url: 'https://www.newgrounds.com/' },
     ],
-    museum: [
-        { id: 'mofa_xueyuan', name: '魔法学院', nameEn: 'Magic Academy', file: 'magic_academy.swf', desc: '洛克王国的心脏，小魔法师们学习魔法的地方。' },
-        { id: 'tushuguan', name: '图书馆', nameEn: 'Library', file: 'library.swf', desc: '藏有无数魔法典籍的巨大图书馆。' },
-        { id: 'fengji_weiyuan', name: '风纪委员会所', nameEn: 'Discipline Committee Office', file: 'discipline_office.swf', desc: '维护洛克王国秩序的机构。' },
-        { id: 'jinji_shufang', name: '禁忌的书房', nameEn: 'Forbidden Study', file: 'forbidden_study.swf', desc: '尘封着黑暗魔法知识的禁地。' },
-        { id: 'tongxin_shanding', name: '同心山顶', nameEn: 'Heart Mountain Summit', file: 'heart_summit.swf', desc: '洛克王国最高的山峰。' },
-    ],
+    museum: [],
 }
 
 let _collectionsCache = null

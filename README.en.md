@@ -7,6 +7,7 @@ A lightweight local library for Flash games and animations, built with **Tauri 2
 ## Features
 
 - Browse and search collections of `.swf` titles, with a grid UI and full-screen player
+- Import / export collection manifests (JSON) for backup, migration, or scripted generation
 - Play offline through bundled Ruffle (WebAssembly), no Flash installation required
 - Import SWF files by drag-and-drop; parse version / size / frame rate automatically
 - Download archived SWF by SHA256 from a public archive, with hash verification
@@ -16,7 +17,7 @@ A lightweight local library for Flash games and animations, built with **Tauri 2
 ## Content & copyright
 
 - No SWF files are included. `frontend/collections/` only holds metadata; media files are git-ignored.
-- The preset collections will show cards but cannot play until you import files or download them by hash.
+- The app ships with no collections; the first launch shows an onboarding screen. Import SWF files, download by hash, or load a collection manifest.
 - All SWF copyrights belong to their original authors. Use them for personal archiving and study only.
 - Adobe Flash Player is not distributed. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

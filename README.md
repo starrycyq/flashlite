@@ -6,12 +6,12 @@
 
 ## 功能
 
-- **合集浏览**：预置 5 个合集（奥比岛、洛克王国、经典中文游戏、经典 MV、经典动画）的元数据结构，支持新建自定义合集。
+- **合集管理**：新建、重命名、删除合集；支持导入/导出合集清单（JSON），用于批量恢复、迁移，或由脚本生成。
 - **本地播放**：内置 Ruffle（WebAssembly 版），无需安装 Flash，离线直接运行。
 - **导入 SWF**：拖拽或选择文件导入，自动解析版本/尺寸/帧率，重复文件可覆盖；导入后可归入任意合集。
 - **按哈希下载**：输入 64 位 SHA256，从 [Flash 保存计划](https://flash.zczc.cz) 的主源/备源下载对应存档，并校验哈希。
 - **存档管理**：扫描、备份、恢复、删除浏览器侧的 `.sol` 条目，支持导出为 JSON。
-- **「博物馆」导览**：按场景顺序浏览洛克王国场景类 SWF（需要对应文件）。
+- **场景导览（实验）**：在 `app-config.json` 的 `museum` 中配置场景后，可按顺序播放场景类 SWF；默认不启用。
 - **可选外部播放器**：检测到用户自备的 `FlashPlayer.exe` 时，可一键用原生播放器打开（兼容 Ruffle 尚未支持的旧作品）。
 - **全屏与操作说明**：针对部分老游戏做了画质/性能配置。
 
@@ -19,10 +19,10 @@
 
 这一点需要说清楚：
 
-1. **仓库不包含任何 SWF 文件。** `frontend/collections/` 下只保留合集与游戏的元数据（名称、简介、分类、文件名等），实际 `.swf` 被 `.gitignore` 排除。你 clone 下来后，预置合集会显示卡片，但点击播放会提示文件缺失，这是预期行为。
+1. **仓库不包含任何 SWF 文件，也不内置任何具体作品合集。** 开源版首次打开是空状态引导；`frontend/collections/` 下只有配置文件，实际 `.swf` 被 `.gitignore` 排除。
 2. **获取内容的方式**：自己导入本地收藏的 SWF，或在「导入 → 按 SHA256 下载」中填入哈希，从公共存档站按需拉取。SWF 的版权归原作者所有，请仅在个人收藏、学习研究的范围内使用。
 3. **不包含 Adobe Flash Player。** `FlashPlayer.exe` 是 Adobe 已停止支持（EOL）的专有软件，本项目不分发。若你需要它，请自行获取并放到安装目录，程序会自动识别。
-4. 预置合集中的游戏名称、简介、来源站点等信息整理自公开网络资料，仅用于检索与展示。
+4. [`examples/collections.example.json`](examples/collections.example.json) 是合集清单的**格式示例**，只有元数据、不含文件，也不会随安装包展示。
 
 ## 下载
 
@@ -50,6 +50,8 @@ npm install
 npm run dev
 ```
 
+首次启动是空状态引导：导入 SWF、按哈希下载，或导入一份合集清单。
+
 首次编译 Rust 依赖会比较久，之后增量启动很快。
 
 ### 构建安装包
@@ -62,6 +64,31 @@ npx tauri build --bundles nsis
 ```
 
 产物位于 `src-tauri/target/release/bundle/`。
+
+## 合集清单（JSON）
+
+清单只包含元数据，不含 SWF 文件，适合备份、迁移，或由脚本 / agent 批量生成。
+
+```json
+{
+  "collections": [
+    {
+      "name": "我的收藏",
+      "description": "可选",
+      "icon": "📁",
+      "color": "#6c5ce7",
+      "games": [
+        { "name": "游戏名", "file": "game.swf", "sha256": "可选，64 位十六进制" }
+      ]
+    }
+  ]
+}
+```
+
+- `file` 会被归一为 `_imports/文件名`；把同名 SWF 导入后即可播放。
+- 只给 `sha256`、不给 `file` 时，会按 `<哈希前 16 位>.swf` 生成条目，与「按 SHA256 下载」的落盘文件名一致。
+- 导入入口：首页「导入合集清单」，或「+ 导入 → 合集清单」；导出入口在同一面板，导出当前全部自定义合集。
+- 格式示例见 [`examples/collections.example.json`](examples/collections.example.json)，仅示例、不含文件。
 
 ## 可选：使用原生 Flash Player
 
@@ -87,8 +114,10 @@ flashlite/
 │  ├─ index.html
 │  ├─ js/app.js             # 主逻辑
 │  ├─ js/collections.js     # 合集/配置加载与回退
-│  ├─ collections/          # 合集元数据（SWF 不入库）
+│  ├─ collections/          # 配置文件（默认无合集，SWF 不入库）
 │  └─ ruffle/               # Ruffle selfhosted 发行包（WASM）
+├─ examples/
+│  └─ collections.example.json  # 合集清单格式示例（仅元数据）
 ├─ src-tauri/
 │  ├─ src/lib.rs            # Tauri 命令：路径校验、SWF 解析、下载等
 │  ├─ src/fp_player.rs      # 可选外部播放器检测与启动
@@ -110,7 +139,7 @@ flashlite/
 
 - 仅对 Windows 做过打包与运行验证。
 - Ruffle 对部分 AVM1/AS2 老作品的兼容性仍不完整，遇到黑屏或报错可尝试外部播放器。
-- 「博物馆」模式依赖洛克王国场景文件，未提供内容时不可用。
+- 场景导览默认未启用，需在 `app-config.json` 的 `museum` 中配置场景与文件。
 - 存档管理面向 localStorage 中的 `.sol` 数据条目，不直接改写系统共享对象文件。
 
 ## 致谢

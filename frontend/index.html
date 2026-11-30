@@ -37,7 +37,7 @@
                 <ul class="sidebar-resources" id="sidebar-resources-list"></ul>
             </div>
             <div class="sidebar-footer">
-                <span>v1.0.0</span>
+                <span>v1.1.0</span>
             </div>
         </aside>
 
@@ -118,7 +118,7 @@
                         <div class="about-hero-icon">⚡</div>
                         <h1>FlashLite</h1>
                         <p class="about-hero-sub">轻量本地 Flash 游戏收藏 · 即拖即玩</p>
-                        <p class="about-version">v1.0.0</p>
+                        <p class="about-version">v1.1.0</p>
                     </div>
                     <div class="about-section">
                         <h3>🙏 致谢</h3>
@@ -180,6 +180,7 @@
                 <div class="import-tabs">
                     <button class="import-tab active" data-tab="drop">本地导入</button>
                     <button class="import-tab" data-tab="download">从网络下载</button>
+                    <button class="import-tab" data-tab="list">合集清单</button>
                 </div>
                 <div id="import-tab-drop" class="import-tab-content">
                     <div class="import-dest-selector">
@@ -220,6 +221,28 @@
                         <div id="download-status" class="download-status hidden"></div>
                         <button id="btn-play-downloaded" class="btn-primary hidden" style="margin-top:12px">🎮
                             立即游玩</button>
+                    </div>
+                </div>
+                <div id="import-tab-list" class="import-tab-content hidden">
+                    <div class="list-panel">
+                        <h3 class="section-title">合集清单（JSON）</h3>
+                        <p class="list-hint">清单只包含合集与游戏元数据，不含 SWF 文件。条目里的文件字段会归一为
+                            <code>_imports/文件名</code>，把同名 SWF 导入后即可播放。</p>
+                        <div class="list-actions">
+                            <button id="btn-import-list" class="btn-primary">选择 JSON 文件</button>
+                            <button id="btn-export-list" class="btn-outline">导出我的合集</button>
+                            <input type="file" id="list-input" accept=".json,application/json" hidden>
+                        </div>
+                        <pre class="list-example">{
+  "collections": [
+    {
+      "name": "我的收藏",
+      "games": [
+        { "name": "游戏名", "file": "game.swf", "sha256": "可选" }
+      ]
+    }
+  ]
+}</pre>
                     </div>
                 </div>
             </div>

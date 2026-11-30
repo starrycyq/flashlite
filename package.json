@@ -1,6 +1,6 @@
 {
   "name": "flashlite",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "FlashLite - a lightweight local Flash game & animation library (Tauri + Ruffle)",
   "scripts": {
     "tauri": "tauri",

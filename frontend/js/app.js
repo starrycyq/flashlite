@@ -172,7 +172,23 @@ function renderCollections() {
     grid.innerHTML = ''
     const allCols = getAllCollections()
     if (allCols.length === 0) {
-        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">📂</div><h3>还没有合集</h3><p>点击右上角「+ 新建合集」创建一个吧</p></div>'
+        grid.innerHTML = `
+            <div class="empty-state onboarding">
+                <div class="empty-icon">📦</div>
+                <h3>还没有合集</h3>
+                <p class="onboarding-lead">FlashLite 不内置任何 SWF 内容。先导入你自己的收藏，或载入一份合集清单。</p>
+                <div class="onboarding-steps">
+                    <div class="onboarding-step"><span class="step-index">1</span><div><strong>导入 SWF</strong><p>拖拽或选择文件，支持多选</p></div></div>
+                    <div class="onboarding-step"><span class="step-index">2</span><div><strong>按 SHA256 下载</strong><p>从公共存档站按哈希获取</p></div></div>
+                    <div class="onboarding-step"><span class="step-index">3</span><div><strong>自动建立合集</strong><p>可随时重命名、归类</p></div></div>
+                </div>
+                <div class="onboarding-actions">
+                    <button id="onboard-import" class="btn-primary">导入 SWF</button>
+                    <button id="onboard-import-list" class="btn-outline">导入合集清单</button>
+                </div>
+            </div>`
+        document.getElementById('onboard-import').onclick = () => openImportModal('drop')
+        document.getElementById('onboard-import-list').onclick = () => openImportModal('list')
         return
     }
 
@@ -397,13 +413,13 @@ function filterGames() {
 async function playGame(game, baseUrl) {
     if (game.id === '__museum__') { startMuseum(baseUrl); return }
 
-    // 预置合集的 SWF 不随安装包分发：先确认文件存在，避免进入播放页后只看到 Ruffle 报错。
-    if (tauri && game.localFile && !game.localFile.startsWith('_imports/')) {
+    // 先确认 SWF 文件存在，避免进入播放页后只看到 Ruffle 报错。
+    if (tauri && game.localFile) {
         const collectionId = game.collectionId || state.currentCollectionId
         try {
             await tauri.core.invoke('resolve_swf_path', { collectionId, localFile: game.localFile })
         } catch (_) {
-            showToast('该游戏文件未随安装包提供，请先在「导入」中导入本地 SWF，或按 SHA256 下载后重试', 'error', 8000)
+            showToast('找不到该游戏的 SWF 文件，请先在「导入」中导入同名文件，或按 SHA256 下载后重试', 'error', 8000)
             return
         }
     }
@@ -628,6 +644,11 @@ function handleFullscreenChange() {
 // ===================== MUSEUM =====================
 
 function startMuseum(baseUrl) {
+    const scenes = getMuseumScenes()
+    if (!scenes || scenes.length === 0) {
+        showToast('场景导览暂无数据，可在 app-config.json 中配置 museum 场景', 'info', 6000)
+        return
+    }
     cleanupOverlays()
     state.museumBaseUrl = baseUrl
     state.currentMuseumIndex = 0
@@ -636,7 +657,7 @@ function startMuseum(baseUrl) {
     showSection('player-container')
     closeAllModals()
     document.getElementById('museum-ui').classList.remove('hidden')
-    document.getElementById('game-title-display').textContent = '洛克王国 · 场景漫游'
+    document.getElementById('game-title-display').textContent = '场景导览'
     document.getElementById('museum-nav').classList.remove('hidden')
     document.getElementById('btn-fp').classList.add('hidden')
     document.getElementById('btn-fullscreen').classList.add('hidden')
@@ -840,6 +861,133 @@ function initImportDestSelectors() {
 }
 
 function getImportDir() { return '_imports' }
+
+// ===================== COLLECTION LIST (JSON) =====================
+
+function selectImportTab(name) {
+    document.querySelectorAll('.import-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name))
+    document.querySelectorAll('.import-tab-content').forEach(c => c.classList.add('hidden'))
+    const panel = document.getElementById('import-tab-' + name)
+    if (panel) panel.classList.remove('hidden')
+}
+
+function openImportModal(tab) {
+    openModal('import-modal')
+    document.getElementById('import-results').classList.add('hidden')
+    document.getElementById('download-status').classList.add('hidden')
+    document.getElementById('btn-play-imported')?.classList.add('hidden')
+    document.getElementById('btn-play-downloaded')?.classList.add('hidden')
+    initImportDestSelectors()
+    if (state.currentCollectionId && state.currentCollectionId !== '_imports') {
+        document.getElementById('import-dest-select').value = state.currentCollectionId
+        document.getElementById('download-dest-select').value = state.currentCollectionId
+    }
+    selectImportTab(tab || 'drop')
+}
+
+function normalizeLocalFile(rawFile, sha256) {
+    const file = typeof rawFile === 'string' ? rawFile.replace(/\\/g, '/') : ''
+    if (file.startsWith('_imports/')) return file
+    const base = file.split('/').pop()
+    if (base && /\.swf$/i.test(base)) return '_imports/' + base
+    if (typeof sha256 === 'string' && /^[a-f0-9]{64}$/i.test(sha256)) {
+        return '_imports/' + sha256.slice(0, 16).toLowerCase() + '.swf'
+    }
+    return ''
+}
+
+async function importCollectionListFile(file) {
+    let data
+    try {
+        data = JSON.parse(await file.text())
+    } catch (_) {
+        showToast('清单不是有效的 JSON 文件', 'error')
+        return
+    }
+
+    const rawCols = Array.isArray(data) ? data : (Array.isArray(data.collections) ? data.collections : [data])
+    if (!rawCols.length) { showToast('清单里没有合集', 'error'); return }
+
+    const custom = getCustomCollections()
+    let colCount = 0
+    let gameCount = 0
+    let skipped = 0
+
+    for (const rc of rawCols) {
+        if (!rc || typeof rc.name !== 'string' || !rc.name.trim()) { skipped++; continue }
+        const col = {
+            id: 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+            name: rc.name.trim(),
+            nameEn: typeof rc.nameEn === 'string' ? rc.nameEn : '',
+            description: typeof rc.description === 'string' ? rc.description : '从合集清单导入',
+            icon: typeof rc.icon === 'string' && rc.icon ? rc.icon : '📁',
+            color: typeof rc.color === 'string' ? rc.color : '#6c5ce7',
+            gameCount: 0,
+            gamesUrl: null,
+            games: [],
+            isCustom: true,
+        }
+        const games = Array.isArray(rc.games) ? rc.games : []
+        for (const rg of games) {
+            if (!rg || typeof rg.name !== 'string' || !rg.name.trim()) { skipped++; continue }
+            const localFile = normalizeLocalFile(rg.file || rg.localFile, rg.sha256)
+            if (!localFile) { skipped++; continue }
+            col.games.push({
+                id: 'imported_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9),
+                name: rg.name.trim(),
+                nameEn: typeof rg.nameEn === 'string' ? rg.nameEn : '',
+                description: typeof rg.description === 'string' ? rg.description : '',
+                category: typeof rg.category === 'string' ? rg.category : '休闲',
+                localFile,
+                size: typeof rg.size === 'string' ? rg.size : '',
+                year: rg.year || 0,
+                source: typeof rg.source === 'string' ? rg.source : '合集清单',
+                sha256: typeof rg.sha256 === 'string' ? rg.sha256.toLowerCase() : '',
+                color: typeof rg.color === 'string' ? rg.color : col.color,
+                collectionId: col.id,
+            })
+            gameCount++
+        }
+        col.gameCount = col.games.length
+        custom.push(col)
+        colCount++
+    }
+
+    saveCustomCollections(custom)
+    renderCollections()
+    closeModal('import-modal')
+    const skipText = skipped ? `，跳过 ${skipped} 条` : ''
+    showToast(`已导入 ${colCount} 个合集、${gameCount} 个条目${skipText}`, 'success', 6000)
+}
+
+function exportCollections() {
+    const cols = getCustomCollections()
+    if (!cols.length) { showToast('还没有可导出的合集', 'info'); return }
+
+    const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        collections: cols.map(c => ({
+            name: c.name,
+            description: c.description,
+            icon: c.icon,
+            color: c.color,
+            games: (c.games || []).map(g => ({
+                name: g.name,
+                file: g.localFile,
+                sha256: g.sha256 || '',
+                description: g.description || '',
+                category: g.category || '',
+                year: g.year || undefined,
+                source: g.source || '',
+                size: g.size || '',
+            })),
+        })),
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    downloadBlob(blob, 'flashlite-collections.json')
+    showToast('已导出 ' + cols.length + ' 个合集', 'success')
+}
 
 async function handleFileDrop(files) {
     const results = document.getElementById('import-results')
@@ -1463,18 +1611,7 @@ async function init() {
     })
 
     // Import modal
-    document.getElementById('btn-import').addEventListener('click', () => {
-        openModal('import-modal')
-        document.getElementById('import-results').classList.add('hidden')
-        document.getElementById('download-status').classList.add('hidden')
-        document.getElementById('btn-play-imported')?.classList.add('hidden')
-        document.getElementById('btn-play-downloaded')?.classList.add('hidden')
-        initImportDestSelectors()
-        if (state.currentCollectionId && state.currentCollectionId !== '_imports') {
-            document.getElementById('import-dest-select').value = state.currentCollectionId
-            document.getElementById('download-dest-select').value = state.currentCollectionId
-        }
-    })
+    document.getElementById('btn-import').addEventListener('click', () => openImportModal('drop'))
     document.getElementById('import-close-btn').addEventListener('click', () => closeModal('import-modal'))
     document.getElementById('import-modal').addEventListener('click', function (e) { if (e.target === this) closeModal('import-modal') })
 
@@ -1509,6 +1646,13 @@ async function init() {
 
     document.getElementById('btn-download').addEventListener('click', startDownload)
     document.getElementById('sha-input').addEventListener('keydown', e => { if (e.key === 'Enter') startDownload() })
+
+    // Collection list (JSON)
+    document.getElementById('btn-import-list').addEventListener('click', () => document.getElementById('list-input').click())
+    document.getElementById('list-input').addEventListener('change', (e) => {
+        if (e.target.files.length) { importCollectionListFile(e.target.files[0]); e.target.value = '' }
+    })
+    document.getElementById('btn-export-list').addEventListener('click', exportCollections)
 
     // Import tabs
     document.querySelectorAll('.import-tab').forEach(tab => {
