@@ -519,9 +519,9 @@ async function playGame(game, baseUrl) {
     state.ruffleLoaded = false
 
     player.removeEventListener('error', onRuffleError)
-    player.removeEventListener('loaded', onRuffleLoaded)
+    player.removeEventListener('loadeddata', onRuffleLoaded)
     player.addEventListener('error', onRuffleError)
-    player.addEventListener('loaded', onRuffleLoaded)
+    player.addEventListener('loadeddata', onRuffleLoaded)
     player.load(swfProtocolUrl(game.localFile) || (baseUrl + game.localFile))
     scheduleLoadCheck(loadToken)
 }
@@ -621,7 +621,7 @@ function scheduleLoadCheck(token) {
         const shadowText = player && player.shadowRoot ? (player.shadowRoot.textContent || '') : ''
         const failed = !state.ruffleLoaded || /无法解析|出了些问题|not a valid SWF/.test(shadowText)
         if (failed) showGameErrorOverlay()
-    }, 4500)
+    }, 8000)
 }
 
 function onRuffleError(e) {
@@ -741,11 +741,10 @@ function enterMuseumScene(idx) {
     document.getElementById('museum-prev-btn').style.visibility = idx === 0 ? 'hidden' : 'visible'
     document.getElementById('museum-next-btn').style.visibility = idx === scenes.length - 1 ? 'hidden' : 'visible'
     const player = getPlayer()
-    player.removeEventListener('error', onRuffleError)
-    player.removeEventListener('loaded', onRuffleLoaded)
+player.removeEventListener('error', onRuffleError)
+    player.removeEventListener('loadeddata', onRuffleLoaded)
     player.addEventListener('error', onRuffleError)
-    player.addEventListener('loaded', onRuffleLoaded)
-    state.showingError = false
+    player.addEventListener('loadeddata', onRuffleLoaded)
     player.load(swfProtocolUrl(state.museumBaseUrl + 'games/' + scene.file) || (state.museumBaseUrl + 'games/' + scene.file))
 }
 
