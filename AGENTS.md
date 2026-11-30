@@ -112,9 +112,9 @@ node cli/flashlite-cli.mjs config preset night
 
 ## 封面与缩略图
 
-- **下载端优先**：经 CLI 从 czc / oldswf / Internet Archive 下载时，若站点有封面，会顺手存一张到 `data/_thumbs/<sha前16位>.<ext>`，并写入条目的 `thumb` 字段（`thumbSource: "cover"`）。
-- **应用端兜底**：用户真正打开游戏、播放器渲染后，应用从当前实例抓一帧存为 `_thumbs/<sha前16位>.png`（`thumbSource: "frame"`）。
-- **甲规则（幂等）**：已有 `thumb` 就永不覆盖、永不重复抓；一次会话内抓过的（无论成败）不再重试。
+- **唯一来源是下载端**：经 CLI 从 czc / oldswf / Internet Archive 下载时，若站点有封面，会顺手存一张到 `data/_thumbs/<sha前16位>.<ext>`，并写入条目的 `thumb` 字段（`thumbSource: "cover"`）。
+- **不做应用端抓帧**：WebView2 + Ruffle（WebGL）下，首次加载的 canvas 读取永远是黑屏（缓冲已交换），只有重载后才可读——而重载会打断播放。因此应用端不抓帧，没有封面的条目显示分类图标。
+- **甲规则（幂等）**：已有 `thumb` 就永不覆盖。
 - **不做批量生成**：绝不在后台批量/自动新建 Ruffle 实例——会耗尽 WebView2 的 WebGL 上下文与 WASM 内存导致崩溃。
 - 卡片读图路径为 `/thumb/<文件名>`，由应用内部协议指向 `data/_thumbs/`。
 
