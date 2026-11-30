@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlashLite 开发纪实：从妹妹的一句话到 2.0 收口</title>
+<style>
+  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; max-width: 760px; margin: 0 auto; padding: 40px 24px; color: #24292f; line-height: 1.8; background: #fff; }
+  h1 { font-size: 26px; border-bottom: 2px solid #d0d7de; padding-bottom: 12px; }
+  h2 { font-size: 20px; margin-top: 40px; border-left: 4px solid #6c5ce7; padding-left: 10px; }
+  h3 { font-size: 16px; color: #57606a; margin-top: 28px; }
+  .meta { color: #6e7781; font-size: 14px; margin-bottom: 24px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+  th, td { border: 1px solid #d0d7de; padding: 6px 10px; text-align: left; }
+  th { background: #f6f8fa; }
+  code { background: #f6f8fa; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  .lesson { background: #fff8c5; border-left: 4px solid #d4a72c; padding: 10px 16px; margin: 16px 0; }
+  .plain { color: #57606a; }
+</style>
+</head>
+<body>
+
+<h1>FlashLite 开发纪实：从妹妹的一句话到 2.0 收口</h1>
+<p class="meta">starrycyq · 2026年4月 ~ 2026年12月 · 开源地址 starrycyq/flashlite</p>
+
+<p>这是 FlashLite 的开发纪实。它不是产品说明书，而是一份记录：这个软件是在什么情况下、为什么开始做的，中间遇到了什么问题、怎么解决的，哪些方案最后妥协掉了。我写它的目的和 mandelbrot 的纪实一样，是想给同样在自学编程、琢磨怎么用 AI 做事的人提供一些真实的思路——不是教程，是过程。</p>
+
+<h2>一、起因：妹妹的一句话</h2>
+
+<p>2026年4月，我正在全职用 AI 学编程。当时状态是：开始熟悉各种 CLI 工具，能做出一些可以看的 demo，但还在熟悉编程语言特性、还在熟悉软件开发流程，"成品"对我来说还是个模糊的概念。投入学习没有收入，这个阶段妹妹给了我很大的支持。</p>
+
+<p>某一天她突然问我："哥，你以前玩过泡泡堂吗？"然后问我有没有玩过奥比岛。就这一句话，我想让她也能看到哥哥的进度，马上就开始搭这个项目——做一个本地的 Flash 游戏与动画合集管理器。</p>
+
+<h2>二、起步：找游戏，顺便补上了 Flash 的一课</h2>
+
+<p>第一步是和 AI 交流：奥比岛这种游戏现在在哪里能找到。这个过程中我慢慢了解 Flash 的历史，也顺便解决了一个自己当年很烦的疑惑——为什么很多网页打开时总是提示"请安装 Flash 播放器插件"。</p>
+
+<p>后来了解到，其实是浏览器的发展无法容忍 Flash 的 bug 太多，最终 Flash 停在了历史中。那个时候我还诽腹过：这些大厂真欺负人。当然这是很不正确的想法，只是那个时候对互联网技术发展了解得太少，不理解在互联网世界里 bug 会带来多大的问题。后来踩了 FlashLite 里那些坑（WebGL 缓冲、平台兼容性……）才真正体会到：一个软件要面对的是无数种机器和浏览器，bug 不是"一点瑕疵"，是每天真实的用户投诉。</p>
+
+<p>然后找到了 Ruffle——一个用 WebAssembly 重写的 Flash 模拟器。Flash 死了，但内容还能被抢救。</p>
+
+<h2>三、那个年代的回望</h2>
+
+<p>开始浏览各个 Flash 存档站的时候，我猛然发现，当年互联网的人才真多。那种欣欣向荣的岁月，画面远不如现在精致，可是内容非常好，能看进去。这其实也说明了一件事：对很多人而言，内容可能真的比画面精致感重要。现在技术迭代可以做出更好的画面了，可也正因为技术发展得太厉害，连内容都开始自动化的时候，总感觉差点什么——可能就像改 bug，只有亲手去做了，才会想到一个又一个点子、一个又一个情况。</p>
+
+<p>再仔细了解之后发现，很多工作室已经消亡，很多资产都消散在互联网中了。这也是我后来坚持"只收录用户自己的内容、不分发任何 SWF"这条红线的原因之一：那些内容本身就是孤本。</p>
+
+<h2>四、第一个 demo 和 1.0</h2>
+
+<p>demo 做出来以后，妹妹很高兴，还认真地重温了奥比岛。那一刻我在想：做一个只满足自己身边人需求的软件，可能也是 AI 时代一个很好的方向。它也许不会挣很多钱，可是它能解决问题——这就是 AI 的价值。</p>
+
+<p>妹妹告诉我，小红书上有人专门玩这种复古游戏。我想这或许也是某方面的需求，于是暂时搁置了一段时间。后来我想给老婆展示的时候，才把 1.0 版本收口了：和老婆一起玩黄金矿工、疯狂歌迷，其实也是挺好的。</p>
+
+<p>当时我觉得 1.0 已经挺好了，也挺稳定。但当目标从"身边人用"变成"更多的人能稳定用"的时候，问题就出现了——于是有了后来提的各种需求、踩的各种坑、以及妥协的方案。</p>
+
+<h2>五、2.0 的主线：agent 友好</h2>
+
+<p>2.0 最大的改动其实是 agent 友好。这来自我前面的想法：AI 帮助人做一个工具来帮你完成某种需求，那么 AI 使用工具帮你完成某种需求，也是一个价值点。</p>
+
+<p>具体落成三件事：</p>
+<table>
+<tr><th>能力</th><th>说明</th></tr>
+<tr><td>共享资料库</td><td>GUI 与 CLI 读写同一份 collections.json，AI 改数据不碰代码</td></tr>
+<tr><td>配置化外观</td><td>agent 只改 app-config.json，不改前端代码</td></tr>
+<tr><td>直入合集命令</td><td>download / from-url / add 一条命令完成"找到→下载→建条目→进合集"</td></tr>
+</table>
+<p>加上后来补的资源站直下（Flash保存计划 / oldswf / Internet Archive 按编号或哈希直接下载、自动取名、顺手抓封面），AI 拿到一个链接就能把游戏放进用户的合集——这是"AI 使用工具完成需求"这个价值点的落地。</p>
+
+<h2>六、踩过的坑（如实记录）</h2>
+
+<h3>1. 一次提交删掉了整个应用的导航</h3>
+<p>缩略图功能迭代时，一个提交误删了 navigateTo、renderCollections 等核心函数。应用一启动就 ReferenceError，看起来像"死循环"，实际是页面根本没渲染出来。教训：改前端大区块前，先 diff 确认删的是什么；提交前跑一遍启动冒烟。</p>
+
+<h3>2. WebView2 + Ruffle：canvas 像素读不出来</h3>
+<p>想让应用"玩过即抓帧"生成封面，实测发现：CDP 截屏证明游戏画面在播，但 drawImage 读播放器 canvas 永远是黑。preserveDrawingBuffer、重载、轮询全试过，多次复测无效——这是平台的硬限制。最后砍掉应用内抓帧，封面回归"下载端自动取封面"单路径。不能 ship 一个点了没反应的按钮，代码里也不留死逻辑。</p>
+
+<h3>3. 批量生成缩略图会崩</h3>
+<p>早期版本在渲染卡片时自动批量创建 Ruffle 实例，会耗尽 WebView2 的 WebGL 上下文（约16个）与 WASM 内存，进程级崩溃。教训：模拟器类内容绝不批量实例化，宁可不要自动化。</p>
+
+<h3>4. 名字：编错的中文名</h3>
+<p>把拼音条目直译成"阿狸××"，后来查证资源站根本没有这些条目——是我编的。教训：不确定的名字保留原名，查证后再改。还有一条"永远都是好友"，源文件在 oldswf 上早已下架，当年导入抓到的是 404 网页存成了 .swf——应用报"损坏"是准确的。</p>
+
+<h3>5. 工程细节</h3>
+<p>Cargo.lock 版本没同步，CI 的 --locked 直接拒；dist 里的安装包误入库一次；发布页旧版本堆积，最后统一收口成单个 v2.0.0。这些都是小事，但每一步都值得在 CI 里挡住。</p>
+
+<h2>七、妥协的方案</h2>
+<ul>
+<li><b>封面只来自下载端</b>：三个资源站下载时自动抓封面，已有封面永不覆盖；应用内抓帧做不到，如实放弃。</li>
+<li><b>SWF 不入库</b>：内容版权归原作者，仓库与安装包都是空壳，用户自备或下载。</li>
+<li><b>FlashPlayer.exe 不分发</b>：Adobe 停止维护的专有软件，只检测用户自备。</li>
+<li><b>swfchan / Flashpoint / Newgrounds 仅作浏览链接</b>：结构不稳或无接口，不做自动下载。</li>
+</ul>
+
+<h2>八、收口</h2>
+<p>2026年12月，2.0 收口：发布页清成单个 v2.0.0（Latest），安装包附上，代码与 tag 对齐；本地构建缓存清理干净；91 条库存条目全部中文名（obi 系列 9 条查不到真名，保留原名）。</p>
+
+<div class="lesson">
+<b>为什么写这篇纪实</b><br>
+每个项目我都想留一份这样的记录。我都是在什么情况下、用 AI 做了什么、中间怎么想的。它不是教程——教程讲"应该怎么做"，纪实讲"实际上发生了什么"。对正在自学编程的人来说，后者可能更有用：原来成品交付以前要经历这么多模糊、返工和妥协，原来 AI 协作不是"一句话出成品"，而是"一句话开始，然后一轮一轮地把它磨出来"。
+</div>
+
+<p class="plain">> AI生成</p>
+
+</body>
+</html>
