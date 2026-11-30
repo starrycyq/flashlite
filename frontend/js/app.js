@@ -3,9 +3,6 @@ const RUFFLE_BASE_CONFIG = {
     quality: 'high', wmode: 'window', letterbox: 'on', splashScreen: false,
     preloader: false, unmuteOverlay: 'hidden', allowScriptAccess: true,
     backgroundColor: '#e8eaee', forceWebGL: false, autoplay: 'auto',
-    // 保留 WebGL 绘制缓冲：否则 drawImage 读 canvas 永远是黑（WebView2 平台行为）。
-    // 「存为封面」依赖它；代价是每帧多一次缓冲拷贝，Flash 游戏体量下可忽略。
-    preserveDrawingBuffer: true,
 }
 window.RufflePlayer.config = { ...RUFFLE_BASE_CONFIG }
 
@@ -94,88 +91,6 @@ function thumbUrl(thumbPath) {
     }
     return null
 }
-
-// ===================== 封面：播放页手动「存为封面」=====================
-// WebView2+Ruffle 首次加载的 canvas 读黑（缓冲已交换），必须重载一次才可读，
-// 画面会闪一下、游戏从头开始——用户在播放页点按钮换取封面，可以接受。
-// 抓过一次（成功或失败）就不再重复；已有封面（来自下载端）不覆盖。
-
-const _thumbTried = new Set()
-
-async function saveCoverFromPlayer() {
-    const game = state.currentGame
-    if (!tauri || !game || game.id === '__museum__') return
-    if (!game.sha256 || !game.localFile || game.thumb) return
-    if (_thumbTried.has(game.sha256)) return
-    _thumbTried.add(game.sha256)
-    const btn = document.getElementById('btn-thumb')
-    btn.disabled = true
-    btn.title = tr('生成中...')
-    try {
-        // 重载当前实例：首次加载的 WebGL 缓冲读黑，重载后才可读
-        state.ruffleInstance.load(swfProtocolUrl(game.localFile))
-        let saved = false
-        for (let attempt = 0; attempt < 12 && !saved; attempt++) {
-            await new Promise(r => setTimeout(r, 500))
-            if (!state.currentGame || state.currentGame.id !== game.id) return
-            const player = state.ruffleInstance
-            if (!player) continue
-            const canvas = player.shadowRoot?.querySelector('canvas') || player.querySelector?.('canvas')
-            if (!canvas || !canvas.width || !canvas.height) continue
-            const w = 320
-            const h = Math.max(1, Math.round(w * canvas.height / canvas.width))
-            const tmp = document.createElement('canvas')
-            tmp.width = w
-            tmp.height = h
-            const ctx = tmp.getContext('2d')
-            ctx.drawImage(canvas, 0, 0, w, h)
-            const data = ctx.getImageData(0, 0, w, h).data
-            let sum = 0, sumSq = 0, n = 0
-            for (let i = 0; i < data.length; i += 40) {
-                const lum = (data[i] + data[i + 1] + data[i + 2]) / 3
-                sum += lum
-                sumSq += lum * lum
-                n++
-            }
-            if (!n) continue
-            const mean = sum / n
-            if (mean > 5 && sumSq / n - mean * mean >= 10) {
-                const base64 = tmp.toDataURL('image/png').split(',')[1]
-                if (!base64) return
-                const thumbName = game.sha256.slice(0, 16) + '.png'
-                await tauri.core.invoke('write_thumbnail', { filename: thumbName, dataBase64: base64 })
-                game.thumb = '_thumbs/' + thumbName
-                game.thumbSource = 'frame'
-                let touched = false
-                for (const col of getAllCollections()) {
-                    for (const g of (col.games || [])) {
-                        if (g.sha256 === game.sha256 && !g.thumb) {
-                            g.thumb = game.thumb
-                            g.thumbSource = 'frame'
-                            touched = true
-                        }
-                    }
-                }
-                if (touched) await flushLibrary()
-                saved = true
-            }
-        }
-        if (saved) {
-            showToast(tr('已保存封面'), 'success')
-            if (state.currentCollectionId) renderGameCards(state.currentGames || [], '')
-        } else {
-            _thumbTried.delete(game.sha256)
-            showToast(tr('没能抓到画面，请游戏运行一会儿后再点一次'), 'error')
-        }
-    } catch (e) {
-        _thumbTried.delete(game.sha256)
-        showToast(tr('生成封面失败'), 'error')
-    } finally {
-        btn.disabled = false
-        btn.title = tr('存为封面')
-    }
-}
-
 
 function escHtml(s) { return String(s).replace(/["&<>]/g, c => ({ '"': '&quot;', '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] || c)) }
 
@@ -617,7 +532,6 @@ async function playGame(game, baseUrl) {
     ctrlBtn.classList.toggle('hidden', !state.currentGameControls)
     document.getElementById('btn-fp').classList.toggle('hidden', !state.fpAvailable)
     document.getElementById('btn-fullscreen').classList.remove('hidden')
-    document.getElementById('btn-thumb').classList.toggle('hidden', !(tauri && game.sha256 && game.localFile && !game.thumb))
 
     const wrapper = document.querySelector('.ruffle-wrapper')
 
@@ -856,7 +770,6 @@ function startMuseum(baseUrl) {
     document.getElementById('museum-nav').classList.remove('hidden')
     document.getElementById('btn-fp').classList.add('hidden')
     document.getElementById('btn-fullscreen').classList.add('hidden')
-    document.getElementById('btn-thumb').classList.add('hidden')
     enterMuseumScene(0)
 }
 
@@ -1924,7 +1837,6 @@ async function init() {
     document.getElementById('btn-controls').addEventListener('click', showControls)
     document.getElementById('btn-fp').addEventListener('click', launchFlashPlayer)
     document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen)
-    document.getElementById('btn-thumb').addEventListener('click', saveCoverFromPlayer)
 
     // Fullscreen event listener
     document.addEventListener('fullscreenchange', handleFullscreenChange)

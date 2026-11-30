@@ -112,9 +112,9 @@ Run `flashlite-cli sources` to print the same list at any time.
 
 ## Covers and thumbnails
 
-- **Auto on download**: when downloading from czc / oldswf / Internet Archive via CLI, if the station has a cover it is saved to `data/_thumbs/<sha16>.<ext>` and recorded in the entry's `thumb` field (`thumbSource: "cover"`).
-- **Manual fallback**: the player toolbar has a "save as cover" button (shown only when no cover exists). Under WebView2+Ruffle the canvas of a first load always reads black (buffer swapped); clicking reloads the current instance once (the screen flashes, the game restarts), then polls and captures a frame into `_thumbs/<sha16>.png` (`thumbSource: "frame"`).
-- **Idempotent rule**: an existing `thumb` is never overwritten; a sha already tried once (success or failure) is not retried.
+- **Downloads are the only source**: when downloading from czc / oldswf / Internet Archive via CLI, if the station has a cover it is saved to `data/_thumbs/<sha16>.<ext>` and recorded in the entry's `thumb` field (`thumbSource: "cover"`).
+- **No app-side capture**: verified that under WebView2+Ruffle the player canvas always reads black via `drawImage` (CDP screenshots prove the frame is rendering, but pixels are unreadable; neither `preserveDrawingBuffer` nor a reload helps). There is deliberately no "save as cover" button; entries without a cover show a category icon.
+- **Idempotent rule**: an existing `thumb` is never overwritten.
 - **No batch generation**: never create Ruffle instances in the background in bulk — it exhausts WebView2's WebGL contexts and WASM memory and crashes the app.
 - Card images load via `/thumb/<filename>`, an internal protocol mapping to `data/_thumbs/`.
 
