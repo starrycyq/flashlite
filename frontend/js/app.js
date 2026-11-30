@@ -40,12 +40,29 @@ function invokeTauri(cmd, args) {
 }
 
 const CATEGORY_ICONS = {
-    '模拟经营': '🍽️', '经营': '🍽️', '休闲益智': '🧩', '益智休闲': '🧩',
-    '益智': '🧩', '动作休闲': '⚔️', '动作冒险': '⚔️', '动作': '⚔️',
-    '敏捷': '🏃', '射击': '🔫', '格斗': '🥊', '塔防': '🛡️',
-    'RPG': '⚔️', '棋牌': '♟️', '休闲': '🎮', '博物馆': '🎭',
+    '模拟经营': 'package', '经营': 'package', '休闲益智': 'grid', '益智休闲': 'grid',
+    '益智': 'grid', '动作休闲': 'bolt', '动作冒险': 'bolt', '动作': 'bolt',
+    '敏捷': 'star', '射击': 'target', '格斗': 'shield', '塔防': 'shield',
+    'RPG': 'shield', '棋牌': 'grid', '休闲': 'gamepad', '博物馆': 'gem',
 }
-function colIcon(cat) { return CATEGORY_ICONS[cat] || '🎮' }
+
+const EMOJI_ICON_MAP = {
+    '📁': 'folder', '⭐': 'star', '❤️': 'heart', '🎮': 'gamepad', '🎯': 'target',
+    '🏆': 'trophy', '💎': 'gem', '🔥': 'fire', '🏝️': 'grid', '🧙': 'star',
+    '🎵': 'music', '🎬': 'film', '📦': 'package',
+}
+
+function svgIcon(name, cls) {
+    return '<svg class="' + (cls || 'icon') + '" aria-hidden="true"><use href="#i-' + name + '"></use></svg>'
+}
+
+function iconFromValue(value, fallback) {
+    if (!value) return fallback || 'folder'
+    if (/^[a-z][a-z-]*$/.test(value)) return value
+    return EMOJI_ICON_MAP[value] || fallback || 'folder'
+}
+
+function colIcon(cat) { return svgIcon(CATEGORY_ICONS[cat] || 'gamepad') }
 function escHtml(s) { return String(s).replace(/["&<>]/g, c => ({ '"': '&quot;', '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] || c)) }
 
 // ===================== TOAST =====================
@@ -99,6 +116,10 @@ function navigateTo(page, collectionId) {
     const navMap = { home: 'nav-home', imported: 'nav-imported', about: 'nav-about' }
     const navEl = document.getElementById(navMap[page])
     if (navEl) navEl.classList.add('nav-active')
+
+    const pageTitles = { home: '合集', imported: '已导入的游戏', about: '关于' }
+    const pageTitle = document.getElementById('page-title')
+    if (pageTitle && pageTitles[page]) pageTitle.textContent = pageTitles[page]
 
     document.getElementById('collection-grid').classList.add('hidden')
     document.getElementById('game-grid').classList.add('hidden')
@@ -155,7 +176,7 @@ function initSidebar() {
     list.innerHTML = ''
     for (const r of resources) {
         const li = document.createElement('li')
-        li.innerHTML = `<span class="sidebar-resource-icon">${r.icon}</span><span class="sidebar-resource-name">${escHtml(r.name)}</span>`
+        li.innerHTML = `<span class="sidebar-resource-icon">${svgIcon('external')}</span><span class="sidebar-resource-name">${escHtml(r.name)}</span>`
         li.addEventListener('click', () => openExternalUrl(r.url))
         list.appendChild(li)
     }
@@ -174,7 +195,7 @@ function renderCollections() {
     if (allCols.length === 0) {
         grid.innerHTML = `
             <div class="empty-state onboarding">
-                <div class="empty-icon">📦</div>
+                <div class="empty-icon">${svgIcon('grid', 'icon icon-xl')}</div>
                 <h3>还没有合集</h3>
                 <p class="onboarding-lead">FlashLite 不内置任何 SWF 内容。先导入你自己的收藏，或载入一份合集清单。</p>
                 <div class="onboarding-steps">
@@ -202,14 +223,14 @@ function renderCollections() {
         }
         const isCustom = col.isCustom
         card.innerHTML = `
-            <div class="collection-icon" style="background:${col.color}22;color:${col.color}">${col.icon}</div>
+            <div class="collection-icon" style="background:${col.color}22;color:${col.color}">${svgIcon(iconFromValue(col.icon), 'icon icon-lg')}</div>
             <h3>${escHtml(col.name)}</h3>
             <div class="collection-name-en">${escHtml(col.nameEn || '')}</div>
             <p class="collection-desc">${escHtml(col.description)}</p>
-            <span class="collection-count" style="background:${col.color}">
+            <span class="collection-count" style="background:${col.color}1a;color:${col.color}">
                 ${col.gameCount > 0 ? col.gameCount + ' 款游戏' : (isCustom ? '0 款游戏' : '即将到来')}
             </span>
-            ${isCustom ? '<button class="collection-delete-btn" title="删除合集">🗑️</button>' : ''}
+            ${isCustom ? '<button class="collection-delete-btn" title="删除合集">' + svgIcon('trash') + '</button>' : ''}
         `
         if (isCustom) {
             card.querySelector('.collection-delete-btn').onclick = async (e) => {
@@ -268,7 +289,7 @@ async function showGrid(collectionId) {
         state.currentGames = [...builtinGames, ...colImported]
         renderGameCards(state.currentGames, '')
     } catch (e) {
-        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">😞</div><h3>加载失败</h3><p>' + escHtml(e.message) + '</p></div>'
+        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">' + svgIcon('alert', 'icon icon-xl') + '</div><h3>加载失败</h3><p>' + escHtml(e.message) + '</p></div>'
         const btn = document.createElement('button')
         btn.className = 'btn-primary'
         btn.textContent = '返回首页'
@@ -286,6 +307,8 @@ function showImportedGames() {
 
     document.getElementById('game-header-title').textContent = '已导入的游戏'
     document.getElementById('game-header-sub').textContent = '通过本地导入或下载的游戏，包含所有合集标记'
+    const pageTitle = document.getElementById('page-title')
+    if (pageTitle) pageTitle.textContent = '已导入的游戏'
 
     const searchBar = document.getElementById('search-bar')
     searchBar.classList.remove('hidden')
@@ -301,7 +324,7 @@ function showImportedGames() {
 function renderGameCards(games, base) {
     const grid = document.getElementById('game-cards')
     if (games.length === 0) {
-        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">📥</div><h3>暂无游戏</h3><p>点击右上角「+ 导入」按钮添加游戏</p></div>'
+        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">' + svgIcon('download', 'icon icon-xl') + '</div><h3>暂无游戏</h3><p>点击右上角「+ 导入」按钮添加游戏</p></div>'
         return
     }
     const isImportView = state.currentCollectionId === '_imports'
@@ -321,14 +344,15 @@ function renderGameCards(games, base) {
         }
 
         const metaParts = [game.size || '?']
-        if (game.year) metaParts.push('📅 ' + game.year)
+        if (game.year) metaParts.push(String(game.year))
         if (game.swfWidth > 0 && game.swfHeight > 0) metaParts.push(game.swfWidth + '×' + game.swfHeight)
-        let metaHtml = metaParts.map(m => '<span>📦 ' + escHtml(m) + '</span>').join('')
-        metaHtml += '<span>🏷️ ' + escHtml(game.source || '未知') + '</span>'
+        let metaHtml = metaParts.map(m => '<span>' + escHtml(m) + '</span>').join('')
+        metaHtml += '<span>' + escHtml(game.source || '未知') + '</span>'
         if (game.swfVersion > 0) metaHtml += '<span>v' + game.swfVersion + '</span>'
 
-        const badgeText = isBuiltin ? '内置' : (isCustomCol ? '自定义' : '📥 导入')
-        const badgeStyle = isBuiltin ? 'background:#888' : 'background:' + (game.color || '#6c5ce7')
+        const badgeText = isBuiltin ? '内置' : (isCustomCol ? '自定义' : '导入')
+        const badgeColor = isBuiltin ? '#71717a' : (game.color || '#6c5ce7')
+        const badgeStyle = 'background:' + badgeColor + '1a;color:' + badgeColor
 
         card.innerHTML = `
             <div class="card-top">
@@ -340,9 +364,9 @@ function renderGameCards(games, base) {
             <div class="card-desc">${escHtml(game.description || '')}</div>
             <div class="card-meta">${metaHtml}</div>
             <div class="card-actions">
-                ${canEdit ? '<button class="game-edit-btn" title="编辑卡片信息">✏️</button>' : ''}
-                ${canEdit && !isBuiltin && !isCustomCol ? '<button class="game-delete-btn" title="删除">🗑️</button>' : ''}
-                ${canEdit && !isBuiltin && isCustomCol ? '<button class="game-delete-btn" title="从合集移除">❌</button>' : ''}
+                ${canEdit ? '<button class="game-edit-btn" title="编辑卡片信息">' + svgIcon('pencil') + '</button>' : ''}
+                ${canEdit && !isBuiltin && !isCustomCol ? '<button class="game-delete-btn" title="删除">' + svgIcon('trash') + '</button>' : ''}
+                ${canEdit && !isBuiltin && isCustomCol ? '<button class="game-delete-btn" title="从合集移除">' + svgIcon('x') + '</button>' : ''}
             </div>
         `
 
@@ -547,14 +571,14 @@ function onRuffleError(e) {
     overlay.className = 'game-error-overlay'
     if (state.fpAvailable) {
         overlay.innerHTML = `
-        <div class="error-icon">😞</div>
+        <div class="error-icon">${svgIcon('alert', 'icon icon-xl')}</div>
         <h3>此游戏暂时无法在 Ruffle 中运行</h3>
         <p>可改用本地 Flash Player 独立播放器打开（需自行提供 FlashPlayer.exe）。</p>
         <button id="btn-fp-error" class="btn-primary" style="margin-top:16px">🖥️ 用 Flash Player 打开</button>
     `
     } else {
         overlay.innerHTML = `
-        <div class="error-icon">😞</div>
+        <div class="error-icon">${svgIcon('alert', 'icon icon-xl')}</div>
         <h3>此游戏暂时无法在 Ruffle 中运行</h3>
         <p>可能原因：SWF 文件缺失（预置合集不随项目分发版权内容），或该作品暂不兼容 Ruffle。<br>可先导入本地 SWF 文件，或等待 Ruffle 后续版本支持。</p>
     `
@@ -579,7 +603,7 @@ function showControls() {
     panel.className = 'control-panel'
     panel.innerHTML = `
         <div class="control-panel-content">
-            <h3>🎮 操作说明</h3>
+            <h3>${svgIcon('gamepad')}操作说明</h3>
             <p>${state.currentGameControls.replace(/\|/g, '<br>')}</p>
             <button class="control-close">知道了</button>
         </div>
@@ -790,13 +814,13 @@ function hideSection(id) { document.getElementById(id).classList.add('hidden') }
 
 // ===================== NEW COLLECTION =====================
 
-let selectedIcon = '📁'
+let selectedIcon = 'folder'
 let selectedColor = '#6c5ce7'
 
 function openNewCollectionModal() {
     openModal('new-collection-modal')
     document.getElementById('new-col-name').value = ''
-    selectedIcon = '📁'
+    selectedIcon = 'folder'
     selectedColor = '#6c5ce7'
     document.querySelectorAll('.icon-option').forEach(btn => {
         btn.classList.toggle('selected', btn.dataset.icon === selectedIcon)
@@ -836,7 +860,7 @@ function showAboutPage() {
     list.innerHTML = ''
     for (const r of resources) {
         const li = document.createElement('li')
-        li.innerHTML = `<span class="about-resource-icon">${r.icon}</span><div class="about-resource-info"><strong>${escHtml(r.name)}</strong><small>${escHtml(r.description)}</small></div>`
+        li.innerHTML = `<span class="about-resource-icon">${svgIcon('external')}</span><div class="about-resource-info"><strong>${escHtml(r.name)}</strong><small>${escHtml(r.description)}</small></div>`
         li.addEventListener('click', () => openExternalUrl(r.url))
         list.appendChild(li)
     }
@@ -848,12 +872,12 @@ function initImportDestSelectors() {
     const importSelect = document.getElementById('import-dest-select')
     const downloadSelect = document.getElementById('download-dest-select')
 
-    const options = ['<option value="_imports">📁 独立导入目录</option>']
+    const options = ['<option value="_imports">独立导入目录</option>']
     for (const col of getAllCollections()) {
         if (col.isCustom) {
-            options.push('<option value="' + col.id + '">📁 ' + escHtml(col.name) + '</option>')
+            options.push('<option value="' + col.id + '">' + escHtml(col.name) + '</option>')
         } else if (col.gamesUrl) {
-            options.push('<option value="' + col.id + '">🎮 ' + escHtml(col.name) + '</option>')
+            options.push('<option value="' + col.id + '">' + escHtml(col.name) + '</option>')
         }
     }
     importSelect.innerHTML = options.join('')
@@ -920,7 +944,7 @@ async function importCollectionListFile(file) {
             name: rc.name.trim(),
             nameEn: typeof rc.nameEn === 'string' ? rc.nameEn : '',
             description: typeof rc.description === 'string' ? rc.description : '从合集清单导入',
-            icon: typeof rc.icon === 'string' && rc.icon ? rc.icon : '📁',
+            icon: typeof rc.icon === 'string' && rc.icon ? rc.icon : 'folder',
             color: typeof rc.color === 'string' ? rc.color : '#6c5ce7',
             gameCount: 0,
             gamesUrl: null,
@@ -999,7 +1023,7 @@ async function handleFileDrop(files) {
 
     const swfFiles = Array.from(files).filter(f => f.name.endsWith('.swf'))
     if (swfFiles.length === 0) {
-        list.innerHTML = '<div class="result-item error"><span class="result-icon">⚠️</span> 没有有效的 .swf 文件</div>'
+        list.innerHTML = '<div class="result-item error"><span class="result-icon">' + svgIcon('alert') + '</span> 没有有效的 .swf 文件</div>'
         return
     }
 
@@ -1012,7 +1036,7 @@ async function handleFileDrop(files) {
     for (const file of swfFiles) {
         const item = document.createElement('div')
         item.className = 'result-item'
-        item.innerHTML = '<span class="result-icon">⏳</span> ' + escHtml(file.name) + ' (' + (file.size / 1024).toFixed(1) + ' KB)'
+        item.innerHTML = '<span class="result-icon">' + svgIcon('loader') + '</span> ' + escHtml(file.name) + ' (' + (file.size / 1024).toFixed(1) + ' KB)'
         list.appendChild(item)
 
         if (tauri) {
@@ -1037,11 +1061,11 @@ async function handleFileDrop(files) {
                             overwrite: true,
                         })
                         if (!overwriteResult.success) {
-                            item.innerHTML = '<span class="result-icon">❌</span> ' + escHtml(file.name) + ' → ' + overwriteResult.message
+                            item.innerHTML = '<span class="result-icon">' + svgIcon('x') + '</span> ' + escHtml(file.name) + ' → ' + overwriteResult.message
                             item.className = 'result-item error'
                             continue
                         }
-                        item.innerHTML = '<span class="result-icon">✅</span> ' + escHtml(file.name) + ' → 已覆盖导入'
+                        item.innerHTML = '<span class="result-icon">' + svgIcon('check') + '</span> ' + escHtml(file.name) + ' → 已覆盖导入'
                         item.className = 'result-item success'
                         successCount++
                         const sizeStr = (file.size / 1024).toFixed(1) + 'KB'
@@ -1076,17 +1100,17 @@ async function handleFileDrop(files) {
                         state.lastImportedGame = gameInfo
                         continue
                     }
-                    item.innerHTML = '<span class="result-icon">❌</span> ' + escHtml(file.name) + ' → ' + result.message
+                    item.innerHTML = '<span class="result-icon">' + svgIcon('x') + '</span> ' + escHtml(file.name) + ' → ' + result.message
                     item.className = 'result-item error'
                     continue
                 }
 
                 if (!result.is_valid_swf) {
-                    item.innerHTML = '<span class="result-icon">⚠️</span> ' + escHtml(file.name) + ' → 文件已保存但签名无效'
+                    item.innerHTML = '<span class="result-icon">' + svgIcon('alert') + '</span> ' + escHtml(file.name) + ' → 文件已保存但签名无效'
                     item.className = 'result-item warning'
                     successCount++
                 } else {
-                    item.innerHTML = '<span class="result-icon">✅</span> ' + escHtml(file.name) + ' → 已保存'
+                    item.innerHTML = '<span class="result-icon">' + svgIcon('check') + '</span> ' + escHtml(file.name) + ' → 已保存'
                     item.className = 'result-item success'
                     successCount++
                 }
@@ -1124,11 +1148,11 @@ async function handleFileDrop(files) {
                 }
                 state.lastImportedGame = gameInfo
             } catch (e) {
-                item.innerHTML = '<span class="result-icon">❌</span> ' + escHtml(file.name) + ' → 保存失败: ' + e
+                item.innerHTML = '<span class="result-icon">' + svgIcon('x') + '</span> ' + escHtml(file.name) + ' → 保存失败: ' + e
                 item.className = 'result-item error'
             }
         } else {
-            item.innerHTML = '<span class="result-icon">✅</span> ' + escHtml(file.name) + ' (就绪 - 仅桌面端可保存)'
+            item.innerHTML = '<span class="result-icon">' + svgIcon('check') + '</span> ' + escHtml(file.name) + ' (就绪 - 仅桌面端可保存)'
             item.className = 'result-item success'
             successCount++
         }
@@ -1184,7 +1208,7 @@ async function startDownload() {
         try {
             const result = await tauri.core.invoke('download_swf', { sha256: sha, outputDir: importDir })
             if (result.success) {
-                showDownloadStatus('✅ 下载成功! ' + result.size_bytes + ' 字节', true)
+                showDownloadStatus('下载成功，共 ' + result.size_bytes + ' 字节', true)
                 const fileName = sha.substring(0, 16) + '.swf'
                 let header = null
                 try {
@@ -1221,13 +1245,13 @@ async function startDownload() {
                 playBtn.classList.remove('hidden')
                 showToast('下载成功：' + gameInfo.name, 'success')
             } else {
-                showDownloadStatus('❌ ' + result.message, false)
+                showDownloadStatus('失败：' + result.message, false)
             }
         } catch (e) {
-            showDownloadStatus('❌ 下载失败: ' + e, false)
+            showDownloadStatus('下载失败: ' + e, false)
         }
     } else {
-        showDownloadStatus('⚠️ 下载功能仅限 Tauri 桌面应用内使用', false)
+        showDownloadStatus('下载功能仅限 Tauri 桌面应用内使用', false)
     }
 }
 
@@ -1314,9 +1338,9 @@ function openEditGameModal(game) {
     const collSelect = document.getElementById('edit-collection-id')
     const customCols = getCustomCollections()
     const currentColl = game.collectionId || '_imports'
-    collSelect.innerHTML = '<option value="_imports">📁 独立导入目录</option>'
+    collSelect.innerHTML = '<option value="_imports">独立导入目录</option>'
     for (const col of customCols) {
-        collSelect.innerHTML += '<option value="' + col.id + '">📁 ' + escHtml(col.name) + '</option>'
+        collSelect.innerHTML += '<option value="' + col.id + '">' + escHtml(col.name) + '</option>'
     }
     collSelect.value = currentColl
 

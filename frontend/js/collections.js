@@ -82,7 +82,7 @@ function createCustomCollection(name, icon, color) {
         name: name,
         nameEn: '',
         description: '自定义合集',
-        icon: icon || '📁',
+        icon: icon || 'folder',
         color: color || '#6c5ce7',
         gameCount: 0,
         gamesUrl: null,

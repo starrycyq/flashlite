@@ -9,26 +9,137 @@
 </head>
 
 <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+        <symbol id="i-bolt" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path d="M13 2 5 13h6l-1 9 8-11h-6Z" />
+        </symbol>
+        <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9.5 12 2l9 7.5" /><path d="M5 9v11h14V9" />
+        </symbol>
+        <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M4 21h16" />
+        </symbol>
+        <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 8h.01" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14" /><path d="M5 12h14" />
+        </symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" />
+        </symbol>
+        <symbol id="i-gamepad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="10" rx="5" />
+            <path d="M7 10v4" /><path d="M5 12h4" />
+            <circle cx="16" cy="11" r="1" fill="currentColor" stroke="none" />
+            <circle cx="18" cy="13.5" r="1" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8" /><path d="M12 16v4" />
+        </symbol>
+        <symbol id="i-maximize" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" />
+            <path d="M8 21H5a2 2 0 0 1-2-2v-3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+        </symbol>
+        <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 3h11l3 3v15H5Z" /><path d="M8 3v6h8V3" /><path d="M8 13h8v8H8Z" />
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16" /><path d="M9 7V5h6v2" /><path d="M6 7l1 14h10l1-14" />
+            <path d="M10 11v6" /><path d="M14 11v6" />
+        </symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </symbol>
+        <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 6l12 12" /><path d="M18 6 6 18" />
+        </symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+        </symbol>
+        <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 3 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 18.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9Z" />
+        </symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
+        </symbol>
+        <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" />
+        </symbol>
+        <symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 21h8" /><path d="M12 17v4" /><path d="M7 4h10v5a5 5 0 0 1-10 0Z" />
+            <path d="M7 6H4v2a3 3 0 0 0 3 3" /><path d="M17 6h3v2a3 3 0 0 1-3 3" />
+        </symbol>
+        <symbol id="i-gem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 3h12l3 6-9 12L3 9Z" /><path d="M3 9h18" /><path d="M9 3 6 9l6 12" /><path d="M15 3l3 6-6 12" />
+        </symbol>
+        <symbol id="i-fire" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3c2.5 3.5 5 5.5 5 9a5 5 0 0 1-10 0c0-1.6.6-2.8 1.6-4 .8 1 1.4 1.6 1.4 2.6 0-2 0-4.6 2-7.6Z" />
+        </symbol>
+        <symbol id="i-package" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7l9-4 9 4v10l-9 4-9-4Z" /><path d="M3 7l9 4 9-4" /><path d="M12 11v10" />
+        </symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M4 20h16" />
+        </symbol>
+        <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 4h6v6" /><path d="M20 4 10 14" />
+            <path d="M18 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5" />
+        </symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4 3 20h18Z" /><path d="M12 10v4" /><path d="M12 17h.01" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m5 12 4 4L19 6" />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+        </symbol>
+        <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V6l10-2v12" /><circle cx="6" cy="18" r="3" /><circle cx="16" cy="16" r="3" />
+        </symbol>
+        <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 4v16" /><path d="M17 4v16" />
+            <path d="M3 9h4" /><path d="M3 15h4" /><path d="M17 9h4" /><path d="M17 15h4" />
+        </symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6Z" />
+        </symbol>
+        <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m14 6-6 6 6 6" />
+        </symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m10 6 6 6-6 6" />
+        </symbol>
+        <symbol id="i-loader" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a9 9 0 1 0 9 9" />
+        </symbol>
+    </svg>
+
     <div class="app-layout">
         <!-- ===== SIDEBAR ===== -->
         <aside class="sidebar">
             <div class="sidebar-header">
                 <div class="sidebar-logo">
-                    <span class="sidebar-logo-icon">⚡</span>
+                    <span class="sidebar-logo-icon"><svg class="icon"><use href="#i-bolt"></use></svg></span>
                     <span class="sidebar-logo-text">Flash<span>Lite</span></span>
                 </div>
             </div>
             <nav class="sidebar-nav">
                 <div class="nav-item nav-active" id="nav-home">
-                    <span class="nav-icon">🏠</span>
+                    <span class="nav-icon"><svg class="icon"><use href="#i-home"></use></svg></span>
                     <span class="nav-label">首页</span>
                 </div>
                 <div class="nav-item" id="nav-imported">
-                    <span class="nav-icon">📥</span>
+                    <span class="nav-icon"><svg class="icon"><use href="#i-download"></use></svg></span>
                     <span class="nav-label">已导入的游戏</span>
                 </div>
                 <div class="nav-item" id="nav-about">
-                    <span class="nav-icon">ℹ️</span>
+                    <span class="nav-icon"><svg class="icon"><use href="#i-info"></use></svg></span>
                     <span class="nav-label">关于</span>
                 </div>
             </nav>
@@ -47,12 +158,13 @@
                 <div class="header-content">
                     <div class="header-left">
                         <button class="sidebar-toggle-mobile"
-                            onclick="document.querySelector('.app-layout').classList.toggle('sidebar-mobile-open')">☰</button>
-                        <h1 class="title">FlashLite</h1>
-                        <p class="subtitle">轻量本地 Flash 游戏收藏</p>
+                            onclick="document.querySelector('.app-layout').classList.toggle('sidebar-mobile-open')"><svg
+                                class="icon"><use href="#i-menu"></use></svg></button>
+                        <h1 class="title" id="page-title">合集</h1>
                     </div>
                     <div class="header-actions">
-                        <button id="btn-import" class="btn-glow" title="导入 SWF 文件">+ 导入</button>
+                        <button id="btn-import" class="btn-glow" title="导入 SWF 文件"><svg class="icon"><use
+                                href="#i-plus"></use></svg><span>导入</span></button>
                     </div>
                 </div>
             </header>
@@ -69,7 +181,7 @@
                 <!-- Game Grid -->
                 <div id="game-grid" class="game-grid hidden">
                     <div class="grid-header">
-                        <button id="back-col-btn" class="btn-back">← 返回</button>
+                        <button id="back-col-btn" class="btn-back"><svg class="icon"><use href="#i-chevron-left"></use></svg><span>返回</span></button>
                         <div class="grid-header-text">
                             <h2 id="game-header-title"></h2>
                             <p id="game-header-sub" class="game-header-sub"></p>
@@ -81,13 +193,13 @@
                 <!-- Player -->
                 <div id="player-container" class="player-container hidden">
                     <div class="player-toolbar">
-                        <button id="back-btn" class="btn-back">← 返回列表</button>
+                        <button id="back-btn" class="btn-back"><svg class="icon"><use href="#i-chevron-left"></use></svg><span>返回列表</span></button>
                         <span id="game-title-display" class="game-title-display"></span>
                         <div class="toolbar-right">
-                            <button id="btn-controls" class="btn-icon hidden" title="操作说明">🎮</button>
-                            <button id="btn-fp" class="btn-icon hidden" title="用 Flash Player 打开">🖥️</button>
-                            <button id="btn-fullscreen" class="btn-icon hidden" title="全屏">⛶</button>
-                            <button id="btn-save" class="btn-icon" title="存档管理">💾</button>
+                            <button id="btn-controls" class="btn-icon hidden" title="操作说明"><svg class="icon"><use href="#i-gamepad"></use></svg></button>
+                            <button id="btn-fp" class="btn-icon hidden" title="用 Flash Player 打开"><svg class="icon"><use href="#i-monitor"></use></svg></button>
+                            <button id="btn-fullscreen" class="btn-icon hidden" title="全屏"><svg class="icon"><use href="#i-maximize"></use></svg></button>
+                            <button id="btn-save" class="btn-icon" title="存档管理"><svg class="icon"><use href="#i-save"></use></svg></button>
                         </div>
                     </div>
                     <div class="ruffle-wrapper">
@@ -95,7 +207,7 @@
                         <div id="museum-ui" class="museum-ui hidden">
                             <div class="museum-overlay">
                                 <div class="museum-topbar">
-                                    <button id="museum-exit-btn" class="btn-back-sm">← 退出博物馆</button>
+                                    <button id="museum-exit-btn" class="btn-back-sm"><svg class="icon"><use href="#i-chevron-left"></use></svg>退出</button>
                                     <span id="museum-counter" class="museum-counter"></span>
                                 </div>
                                 <div class="museum-info">
@@ -115,17 +227,17 @@
                 <!-- About Page -->
                 <div id="about-page" class="about-page hidden">
                     <div class="about-hero">
-                        <div class="about-hero-icon">⚡</div>
+                        <div class="about-hero-icon"><svg class="icon icon-lg"><use href="#i-bolt"></use></svg></div>
                         <h1>FlashLite</h1>
                         <p class="about-hero-sub">轻量本地 Flash 游戏收藏 · 即拖即玩</p>
                         <p class="about-version">v1.1.0</p>
                     </div>
                     <div class="about-section">
-                        <h3>🙏 致谢</h3>
+                        <h3><svg class="icon"><use href="#i-heart"></use></svg>致谢</h3>
                         <p>本合集中的所有 Flash 游戏（.swf）文件均来自互联网公开存档，版权归原作者所有。</p>
                     </div>
                     <div class="about-section">
-                        <h3>🔗 资源站</h3>
+                        <h3><svg class="icon"><use href="#i-external"></use></svg>资源站</h3>
                         <ul id="about-resources-list" class="about-resources-list"></ul>
                     </div>
                     <div class="about-section about-credits">
@@ -153,8 +265,8 @@
     <div id="save-modal" class="modal-mask hidden">
         <div class="modal-panel">
             <div class="modal-head">
-                <h2>💾 存档管理</h2>
-                <button id="save-close-btn" class="btn-close">✕</button>
+                <h2><svg class="icon"><use href="#i-save"></use></svg>存档管理</h2>
+                <button id="save-close-btn" class="btn-close"><svg class="icon"><use href="#i-x"></use></svg></button>
             </div>
             <div class="modal-body">
                 <div class="save-actions">
@@ -173,8 +285,8 @@
     <div id="import-modal" class="modal-mask hidden">
         <div class="modal-panel modal-wide">
             <div class="modal-head">
-                <h2>📥 导入 SWF</h2>
-                <button id="import-close-btn" class="btn-close">✕</button>
+                <h2><svg class="icon"><use href="#i-upload"></use></svg>导入 SWF</h2>
+                <button id="import-close-btn" class="btn-close"><svg class="icon"><use href="#i-x"></use></svg></button>
             </div>
             <div class="modal-body">
                 <div class="import-tabs">
@@ -186,20 +298,19 @@
                     <div class="import-dest-selector">
                         <label class="dest-label">归类到：</label>
                         <select id="import-dest-select" class="dest-select">
-                            <option value="_imports">📁 独立导入目录</option>
+                            <option value="_imports">独立导入目录</option>
                         </select>
-                        <button id="btn-new-collection" class="btn-outline btn-sm">+ 新建合集</button>
+                        <button id="btn-new-collection" class="btn-outline btn-sm"><svg class="icon"><use href="#i-plus"></use></svg>新建合集</button>
                     </div>
                     <div id="drop-zone" class="drop-zone">
-                        <div class="drop-icon">📄</div>
+                        <div class="drop-icon"><svg class="icon icon-lg"><use href="#i-upload"></use></svg></div>
                         <p class="drop-text">点击选择 SWF 文件</p>
                         <input type="file" id="file-input" accept=".swf" multiple hidden>
                     </div>
                     <div id="import-results" class="import-results hidden">
                         <h3 class="results-title">导入结果</h3>
                         <div id="results-list" class="results-list"></div>
-                        <button id="btn-play-imported" class="btn-primary hidden" style="margin-top:12px">🎮
-                            立即游玩</button>
+                        <button id="btn-play-imported" class="btn-primary hidden" style="margin-top:12px"><svg class="icon"><use href="#i-gamepad"></use></svg>立即游玩</button>
                     </div>
                 </div>
                 <div id="import-tab-download" class="import-tab-content hidden">
@@ -208,7 +319,7 @@
                         <div class="import-dest-selector">
                             <label class="dest-label">归类到：</label>
                             <select id="download-dest-select" class="dest-select">
-                                <option value="_imports">📁 独立导入目录</option>
+                                <option value="_imports">独立导入目录</option>
                             </select>
                         </div>
                         <div class="downloader-row">
@@ -219,8 +330,7 @@
                         <p class="downloader-hint">源站: <a href="https://flash-swf.zczc.cz"
                                 target="_blank">flash-swf.zczc.cz</a> — 12,404 个已归档 SWF</p>
                         <div id="download-status" class="download-status hidden"></div>
-                        <button id="btn-play-downloaded" class="btn-primary hidden" style="margin-top:12px">🎮
-                            立即游玩</button>
+                        <button id="btn-play-downloaded" class="btn-primary hidden" style="margin-top:12px"><svg class="icon"><use href="#i-gamepad"></use></svg>立即游玩</button>
                     </div>
                 </div>
                 <div id="import-tab-list" class="import-tab-content hidden">
@@ -253,8 +363,8 @@
     <div id="new-collection-modal" class="modal-mask hidden">
         <div class="modal-panel">
             <div class="modal-head">
-                <h2>📁 新建合集</h2>
-                <button id="new-col-close-btn" class="btn-close">✕</button>
+                <h2><svg class="icon"><use href="#i-folder"></use></svg>新建合集</h2>
+                <button id="new-col-close-btn" class="btn-close"><svg class="icon"><use href="#i-x"></use></svg></button>
             </div>
             <div class="modal-body">
                 <div class="form-group">
@@ -264,14 +374,14 @@
                 <div class="form-group">
                     <label>图标</label>
                     <div class="icon-selector">
-                        <button class="icon-option selected" data-icon="📁">📁</button>
-                        <button class="icon-option" data-icon="⭐">⭐</button>
-                        <button class="icon-option" data-icon="❤️">❤️</button>
-                        <button class="icon-option" data-icon="🎮">🎮</button>
-                        <button class="icon-option" data-icon="🎯">🎯</button>
-                        <button class="icon-option" data-icon="🏆">🏆</button>
-                        <button class="icon-option" data-icon="💎">💎</button>
-                        <button class="icon-option" data-icon="🔥">🔥</button>
+                        <button class="icon-option selected" data-icon="folder"><svg class="icon"><use href="#i-folder"></use></svg></button>
+                        <button class="icon-option" data-icon="star"><svg class="icon"><use href="#i-star"></use></svg></button>
+                        <button class="icon-option" data-icon="heart"><svg class="icon"><use href="#i-heart"></use></svg></button>
+                        <button class="icon-option" data-icon="gamepad"><svg class="icon"><use href="#i-gamepad"></use></svg></button>
+                        <button class="icon-option" data-icon="target"><svg class="icon"><use href="#i-target"></use></svg></button>
+                        <button class="icon-option" data-icon="trophy"><svg class="icon"><use href="#i-trophy"></use></svg></button>
+                        <button class="icon-option" data-icon="gem"><svg class="icon"><use href="#i-gem"></use></svg></button>
+                        <button class="icon-option" data-icon="fire"><svg class="icon"><use href="#i-fire"></use></svg></button>
                     </div>
                 </div>
                 <div class="form-group">
@@ -296,8 +406,8 @@
     <div id="edit-game-modal" class="modal-mask hidden">
         <div class="modal-panel">
             <div class="modal-head">
-                <h2>✏️ 编辑游戏信息</h2>
-                <button id="edit-close-btn" class="btn-close">✕</button>
+                <h2><svg class="icon"><use href="#i-pencil"></use></svg>编辑游戏信息</h2>
+                <button id="edit-close-btn" class="btn-close"><svg class="icon"><use href="#i-x"></use></svg></button>
             </div>
             <div class="modal-body">
                 <div class="form-group">
@@ -315,15 +425,15 @@
                 <div class="form-group">
                     <label>分类</label>
                     <select id="edit-category" class="dest-select">
-                        <option value="休闲">🎮 休闲</option>
-                        <option value="动作">⚔️ 动作</option>
-                        <option value="益智">🧩 益智</option>
-                        <option value="射击">🔫 射击</option>
-                        <option value="格斗">🥊 格斗</option>
-                        <option value="模拟经营">🍽️ 模拟经营</option>
-                        <option value="冒险">🏃 冒险</option>
-                        <option value="音乐">🎵 音乐</option>
-                        <option value="动画">🎬 动画</option>
+                        <option value="休闲">休闲</option>
+                        <option value="动作">动作</option>
+                        <option value="益智">益智</option>
+                        <option value="射击">射击</option>
+                        <option value="格斗">格斗</option>
+                        <option value="模拟经营">模拟经营</option>
+                        <option value="冒险">冒险</option>
+                        <option value="音乐">音乐</option>
+                        <option value="动画">动画</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -356,12 +466,12 @@
     <div id="credits-modal" class="modal-mask hidden">
         <div class="modal-panel">
             <div class="modal-head">
-                <h2>🙏 致谢</h2>
-                <button id="credits-close-btn" class="btn-close">✕</button>
+                <h2><svg class="icon"><use href="#i-heart"></use></svg>致谢</h2>
+                <button id="credits-close-btn" class="btn-close"><svg class="icon"><use href="#i-x"></use></svg></button>
             </div>
             <div class="modal-body credits-body">
                 <p>本合集中的所有 Flash 游戏（.swf）文件均来自互联网公开存档，版权归原作者所有。</p>
-                <h3>❤️ 特别感谢以下项目</h3>
+                <h3>特别感谢以下项目</h3>
                 <ul>
                     <li><strong>Ruffle</strong> — 开源的 Flash 模拟器<br><a href="https://ruffle.rs"
                             target="_blank">https://ruffle.rs</a></li>
