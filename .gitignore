@@ -16,3 +16,5 @@ src-tauri/resources/FlashPlayer.exe
 .DS_Store
 Thumbs.db
 desktop.ini
+# CI 产物与本地安装包
+dist/
