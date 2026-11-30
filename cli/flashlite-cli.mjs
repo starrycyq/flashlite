@@ -3,31 +3,54 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as lib from './lib.mjs';
 
-const HELP = `FlashLite CLI ${'1.1.0'}
+const VERSION = '2.0.0';
+
+const HELP = `FlashLite CLI ${VERSION}
 
 用法:
   flashlite-cli doctor
-      显示 Node、数据目录与导入目录。
+      显示 Node、数据目录、资料库与配置位置。
+
+  flashlite-cli collections [--detail]
+      列出应用里的合集与条目数（读 data/collections.json）。
+
+  flashlite-cli add <文件或目录...> --collection <合集> [--name <显示名>]
+      把 SWF 复制进 _imports 并直接追加到指定合集（合集不存在则创建）。
+      目录会递归扫描。按 sha256 去重，已存在则跳过。
+
+  flashlite-cli download <sha256> --collection <合集> [--name <显示名>]
+      按哈希从存档站下载，校验 SHA256 后追加到合集。
+
+  flashlite-cli from-url <馆藏链接或编号> --collection <合集> [--name <显示名>]
+      从 flash.zczc.cz 条目页解析标题与哈希，下载并追加到合集。
+      这是“用户丢一个链接，agent 直接入库”的入口。
+
+  flashlite-cli search <关键词> [--limit 10]
+      检索存档站，返回 id / 标题 / 链接，供 agent 挑选。
+
+  flashlite-cli rename <sha256或文件名> --name <新名称> [--collection <合集>]
+      修改条目显示名。
+
+  flashlite-cli config get
+  flashlite-cli config set ui.columns=3 ui.theme=dark home.title=我的收藏
+  flashlite-cli config preset <bloom|night|album>
+  flashlite-cli config reset
+      读写 data/app-config.json（外观与布局，agent 改这里，不改代码）。
+
+  flashlite-cli export <合集> --out <目录>
+      导出合集：复制 SWF 到 _imports 并生成 manifest.json。
 
   flashlite-cli scan <目录> [--collection <名称>] [--copy] [--out <清单.json>]
-      递归扫描 .swf，计算 SHA256，生成合集清单。
-      --copy  同时把文件复制到 _imports（GUI 导入清单后可直接播放）。
-
   flashlite-cli import <文件...> [--collection <名称>] [--out <清单.json>]
-      复制 SWF 到 _imports，并生成合集清单。
-
-  flashlite-cli download <sha256> [--collection <名称>] [--out <清单.json>]
-      从公共存档站按哈希下载，校验后写入 _imports，并生成清单。
-
   flashlite-cli merge <清单...> [--out <合并.json>]
-      合并多份清单，同名合集合并、按 sha256/文件去重。
+      旧版“生成清单”流程，保留兼容；新流程请用 add。
 
 全局选项:
-  --data-dir <目录>   覆盖数据目录（默认 %APPDATA%\\com.flashlite.desktop）
-  --out <文件>        把清单写入文件，stdout 只输出摘要
+  --data-dir <目录>   覆盖数据目录（默认 %LOCALAPPDATA%\\FlashLite\\data）
+  --json              （默认开启）结构化输出
   --help              显示本帮助
 
-输出为 JSON。成功退出码 0，失败为 1 并输出 {"ok":false,"error":"..."}。
+输出一律为 JSON；成功退出码 0，失败为 1 且输出 {"ok":false,"error":"..."}。
 `;
 
 function parseArgs(argv) {
@@ -36,13 +59,11 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') { flags.help = true; continue; }
-    if (arg === '--copy') { flags.copy = true; continue; }
+    if (arg === '--copy' || arg === '--json' || arg === '--detail') { flags[arg.slice(2)] = true; continue; }
     if (arg.startsWith('--')) {
       const key = arg.slice(2);
       const value = argv[i + 1];
-      if (value === undefined || value.startsWith('--')) {
-        throw new Error(`参数 --${key} 缺少值`);
-      }
+      if (value === undefined || value.startsWith('--')) throw new Error(`参数 --${key} 缺少值`);
       flags[key] = value;
       i++;
       continue;
@@ -52,14 +73,31 @@ function parseArgs(argv) {
   return { positional, flags };
 }
 
+const out = (value) => console.log(JSON.stringify(value, null, 2));
+const ok = (extra) => ({ ok: true, ...extra });
+
+async function collectFiles(inputs) {
+  const files = [];
+  for (const input of inputs) {
+    const abs = path.resolve(input);
+    if (!fs.existsSync(abs)) throw new Error('不存在: ' + input);
+    const stat = fs.statSync(abs);
+    if (stat.isDirectory()) {
+      files.push(...await lib.scanDir(abs));
+    } else if (lib.isSwf(abs)) {
+      files.push(abs);
+    } else {
+      throw new Error('不是 .swf 文件: ' + input);
+    }
+  }
+  return files;
+}
+
 async function main() {
   const { positional, flags } = parseArgs(process.argv.slice(2));
   const command = positional[0] || 'help';
 
-  if (flags.help || command === 'help') {
-    console.log(HELP);
-    return;
-  }
+  if (flags.help || command === 'help') { console.log(HELP); return; }
 
   const dataDir = flags['data-dir'] ? path.resolve(flags['data-dir']) : lib.defaultDataDir();
   const outFile = flags.out ? path.resolve(flags.out) : null;
@@ -69,23 +107,144 @@ async function main() {
     const total = manifest.collections.reduce((n, c) => n + c.games.length, 0);
     if (outFile) {
       await lib.writeManifest(manifest, outFile);
-      console.log(JSON.stringify({ ok: true, out: outFile, collections: manifest.collections.length, games: total }));
+      out(ok({ out: outFile, collections: manifest.collections.length, games: total }));
     } else {
-      console.log(JSON.stringify(manifest, null, 2));
+      out(manifest);
     }
   }
 
   if (command === 'doctor') {
-    const imports = lib.importsDir(dataDir);
-    console.log(JSON.stringify({
+    const library = await lib.readLibrary(dataDir);
+    const config = await lib.readConfig(dataDir);
+    out({
       ok: true,
+      version: VERSION,
       node: process.version,
       platform: process.platform,
       dataDir,
-      importsDir: imports,
+      importsDir: lib.importsDir(dataDir),
+      libraryFile: lib.libraryPath(dataDir),
+      configFile: lib.configPath(dataDir),
       dataDirExists: fs.existsSync(dataDir),
-      importsDirExists: fs.existsSync(imports),
-    }, null, 2));
+      libraryExists: fs.existsSync(lib.libraryPath(dataDir)),
+      collections: (library.collections || []).length,
+      games: lib.librarySummary(library).totalGames,
+      ui: config.ui,
+    });
+    return;
+  }
+
+  if (command === 'collections') {
+    const library = await lib.readLibrary(dataDir);
+    const summary = lib.librarySummary(library);
+    if (flags.detail) summary.games_list = library.collections;
+    out(summary);
+    return;
+  }
+
+  if (command === 'add') {
+    const inputs = positional.slice(1);
+    if (!inputs.length) throw new Error('用法: add <文件或目录...> --collection <合集>');
+    const files = await collectFiles(inputs);
+    if (!files.length) throw new Error('没有找到可导入的 .swf');
+    const library = await lib.readLibrary(dataDir);
+    const results = [];
+    for (const file of files) {
+      const game = await lib.makeGame(file, { dataDir, copy: true, source: '本地收藏' });
+      if (flags.name && files.length === 1) game.name = flags.name;
+      const { added } = lib.addGameToCollection(library, collection, game);
+      results.push({ name: game.name, file: game.file, added });
+    }
+    await lib.writeLibrary(library, dataDir);
+    const col = lib.findCollection(library, collection);
+    out(ok({
+      collection: col.name,
+      collectionId: col.id,
+      added: results.filter((r) => r.added).length,
+      skipped: results.filter((r) => !r.added).length,
+      total: col.games.length,
+      items: results,
+      library: lib.libraryPath(dataDir),
+    }));
+    return;
+  }
+
+  if (command === 'download' || command === 'from-url') {
+    const target = positional[1];
+    if (!target) throw new Error(`用法: ${command} <${command === 'download' ? 'sha256' : '链接或编号'}> --collection <合集>`);
+    let sha = target;
+    let name = flags.name || '';
+    if (command === 'from-url') {
+      const item = await lib.resolveArchiveItem(target);
+      sha = item.sha256;
+      name = name || item.title;
+    }
+    const game = await lib.downloadSwf(sha, { dataDir, name });
+    const library = await lib.readLibrary(dataDir);
+    const { added } = lib.addGameToCollection(library, collection, game);
+    await lib.writeLibrary(library, dataDir);
+    const col = lib.findCollection(library, collection);
+    out(ok({ collection: col.name, game, added, total: col.games.length }));
+    return;
+  }
+
+  if (command === 'search') {
+    const keyword = positional.slice(1).join(' ').trim();
+    if (!keyword) throw new Error('用法: search <关键词> [--limit 10]');
+    const limit = flags.limit ? Number(flags.limit) : 10;
+    out(await lib.searchArchive(keyword, { limit }));
+    return;
+  }
+
+  if (command === 'rename') {
+    const selector = positional[1];
+    const name = flags.name;
+    if (!selector || !name) throw new Error('用法: rename <sha256或文件名> --name <新名称>');
+    const library = await lib.readLibrary(dataDir);
+    const isSha = /^[a-f0-9]{64}$/i.test(selector);
+    const hit = lib.renameInLibrary(library, {
+      sha256: isSha ? selector.toLowerCase() : '',
+      localFile: isSha ? '' : selector,
+      collection: flags.collection || null,
+    }, name);
+    if (!hit) throw new Error('没有找到条目: ' + selector);
+    await lib.writeLibrary(library, dataDir);
+    out(ok({ renamed: hit.name, file: hit.localFile }));
+    return;
+  }
+
+  if (command === 'config') {
+    const sub = positional[1] || 'get';
+    const config = await lib.readConfig(dataDir);
+    if (sub === 'get') { out(ok({ file: lib.configPath(dataDir), config })); return; }
+    if (sub === 'path') { out(ok({ file: lib.configPath(dataDir) })); return; }
+    if (sub === 'reset') {
+      const res = await lib.writeConfig(lib.defaultConfig(), dataDir);
+      out(ok({ file: res.file, config: res.config, reset: true }));
+      return;
+    }
+    if (sub === 'preset') {
+      const preset = positional[2];
+      if (!preset) throw new Error('用法: config preset <bloom|night|album>');
+      const res = await lib.writeConfig(lib.applyThemePreset(config, preset), dataDir);
+      out(ok({ file: res.file, preset, config: res.config, warnings: res.warnings }));
+      return;
+    }
+    if (sub === 'set') {
+      const assignments = positional.slice(2);
+      if (!assignments.length) throw new Error('用法: config set ui.columns=3 ui.theme=dark');
+      const res = await lib.writeConfig(lib.applyConfigPatch(config, assignments), dataDir);
+      out(ok({ file: res.file, config: res.config, warnings: res.warnings }));
+      return;
+    }
+    throw new Error('未知 config 子命令: ' + sub);
+  }
+
+  if (command === 'export') {
+    const name = positional[1];
+    if (!name || !flags.out) throw new Error('用法: export <合集> --out <目录>');
+    const library = await lib.readLibrary(dataDir);
+    out(await lib.exportCollection(library, name, flags.out, { dataDir }));
     return;
   }
 
@@ -94,9 +253,7 @@ async function main() {
     if (!dir) throw new Error('用法: scan <目录>');
     const files = await lib.scanDir(dir);
     const games = [];
-    for (const file of files) {
-      games.push(await lib.makeGame(file, { dataDir, copy: Boolean(flags.copy) }));
-    }
+    for (const file of files) games.push(await lib.makeGame(file, { dataDir, copy: Boolean(flags.copy) }));
     await emit(lib.makeManifest(collection, games));
     return;
   }
@@ -113,19 +270,10 @@ async function main() {
     return;
   }
 
-  if (command === 'download') {
-    const sha = positional[1];
-    if (!sha) throw new Error('用法: download <sha256>');
-    const game = await lib.downloadSwf(sha, { dataDir });
-    await emit(lib.makeManifest(collection, [game]));
-    return;
-  }
-
   if (command === 'merge') {
     const files = positional.slice(1);
     if (!files.length) throw new Error('用法: merge <清单...>');
-    const manifests = files.map((file) => lib.readManifest(file));
-    await emit(lib.mergeManifests(manifests));
+    await emit(lib.mergeManifests(files.map((file) => lib.readManifest(file))));
     return;
   }
 

@@ -92,20 +92,28 @@ npx tauri build --bundles nsis
 
 ## CLI 与 agent 集成
 
+从 v2.0 起，GUI 与命令行读写**同一份数据**（`data/collections.json`、`data/app-config.json`），agent 可以直接把内容加进应用里已有的合集，不用再点界面。给 agent 的说明见 [`AGENTS.md`](AGENTS.md)。
+
 仓库附带两个 Node 工具（**不随安装包分发**，给开发者和 agent 用）：
 
-- `cli/flashlite-cli.mjs`：扫描目录、导入 SWF、按哈希下载、合并清单
+- `cli/flashlite-cli.mjs`：检索、入库、下载、改名、配置、导出
 - `mcp/server.mjs`：MCP（stdio）服务器，暴露同一组能力
 
 ```powershell
-node cli/flashlite-cli.mjs doctor
-node cli/flashlite-cli.mjs scan D:\flash --collection "我的收藏" --copy --out manifest.json
-node cli/flashlite-cli.mjs import a.swf b.swf --collection "我的收藏" --out manifest.json
-node cli/flashlite-cli.mjs download <sha256> --out manifest.json
-node cli/flashlite-cli.mjs merge m1.json m2.json --out merged.json
+node cli/flashlite-cli.mjs collections
+node cli/flashlite-cli.mjs search "MV" --limit 5
+node cli/flashlite-cli.mjs from-url https://flash.zczc.cz/flash/07N2-2XX1-KZSD --collection "经典音乐 MV"
+node cli/flashlite-cli.mjs add D:\flash --collection "我的收藏"
+node cli/flashlite-cli.mjs download <sha256> --collection "我的收藏" --name "作品名"
+node cli/flashlite-cli.mjs rename <sha256> --name "作品名"
+node cli/flashlite-cli.mjs export "经典音乐 MV" --out D:\export
+node cli/flashlite-cli.mjs config set ui.columns=3 ui.density=compact
+node cli/flashlite-cli.mjs config preset night
 ```
 
-生成的清单在 GUI「+ 导入 → 合集清单」导入即可；`import` / `scan --copy` / `download` 会同时把文件写入 `_imports`，导入后能直接播放。
+`add` / `download` / `from-url` 会把文件写入 `_imports` 并直接追加到指定合集；应用在窗口重新获得焦点时自动刷新，不用重启。
+
+旧版“生成清单再导入”的 `scan` / `import` / `merge` 仍然保留。
 
 MCP 配置示例（Claude Desktop、TeleAgent 等）：
 
@@ -120,7 +128,21 @@ MCP 配置示例（Claude Desktop、TeleAgent 等）：
 }
 ```
 
-可用工具：`get_paths`、`scan_swf`、`import_swf`、`download_by_hash`、`merge_manifests`。
+可用工具：`list_collections`、`add_swf_to_collection`、`search_archive`、`import_from_url`、`get_config`、`set_config`、`rename_game`、`export_collection`、`get_paths`，以及兼容用的 `scan_swf`、`download_by_hash`、`merge_manifests`。
+
+## 外观可由 agent 配置
+
+`data/app-config.json` 是声明式的，agent 改这个文件就能换外观，不需要改代码：
+
+```json
+{
+  "ui": { "accent": "#e11d48", "theme": "auto", "columns": "auto", "density": "comfortable", "sidebar": "expanded", "playerFit": "contain" },
+  "home": { "title": "我的 Flash 收藏", "subtitle": "", "greeting": true },
+  "collections": { "order": [], "hidden": [] }
+}
+```
+
+应用内右上角「外观与布局」提供同样的开关，并可一键恢复默认。
 
 ## 可选：使用原生 Flash Player
 

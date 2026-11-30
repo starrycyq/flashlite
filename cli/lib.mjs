@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import crypto from 'node:crypto';
 
@@ -143,41 +144,76 @@ export function mergeManifests(manifests) {
   return { version: 1, collections: [...byName.values()] };
 }
 
-export async function downloadSwf(sha256, { dataDir = defaultDataDir() } = {}) {
+const UA = 'Mozilla/5.0 (compatible; flashlite-cli/2.0)';
+
+/** Node 的 fetch 不读取系统代理；被网络拦下时回退到系统 curl。 */
+function curlDownloadTo(url, dest, timeoutSec = 600) {
+  execFileSync('curl', ['-sSL', '--max-time', String(timeoutSec), '-A', UA, '-o', dest, url], {
+    stdio: 'pipe',
+    timeout: (timeoutSec + 20) * 1000,
+  });
+}
+
+export async function downloadSwf(sha256, { dataDir = defaultDataDir(), name = '', source = 'Flash保存计划' } = {}) {
   const sha = String(sha256).trim().toLowerCase();
   if (!/^[a-f0-9]{64}$/.test(sha)) {
     throw new Error('invalid sha256: expect 64 hex characters');
   }
 
+  const dir = importsDir(dataDir);
+  await fsp.mkdir(dir, { recursive: true });
+  const fileName = sha.slice(0, 16) + '.swf';
+  const dest = path.join(dir, fileName);
+
   const urls = [archiveUrl(sha)];
   let lastError = null;
 
   for (const url of urls) {
+    let viaCurl = false;
     try {
       const res = await fetch(url, {
-        headers: { 'user-agent': 'flashlite-cli/1.1' },
+        headers: { 'user-agent': UA },
         redirect: 'follow',
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buf = Buffer.from(await res.arrayBuffer());
       const actual = crypto.createHash('sha256').update(buf).digest('hex');
       if (actual !== sha) throw new Error('sha256 mismatch');
-
-      const dir = importsDir(dataDir);
-      await fsp.mkdir(dir, { recursive: true });
-      const fileName = sha.slice(0, 16) + '.swf';
-      await fsp.writeFile(path.join(dir, fileName), buf);
-
+      await fsp.writeFile(dest, buf);
       return {
-        name: 'SWF_' + sha.slice(0, 8),
+        name: name || 'SWF_' + sha.slice(0, 8),
         file: '_imports/' + fileName,
         sha256: sha,
         size: formatSize(buf.length),
-        source: 'Flash保存计划',
+        source,
         category: '休闲',
       };
     } catch (err) {
       lastError = err;
+      // 直连失败（常见于需要代理的网络）时改用系统 curl
+      try {
+        curlDownloadTo(url, dest);
+        viaCurl = true;
+      } catch (curlErr) {
+        lastError = curlErr;
+      }
+      if (viaCurl) {
+        const buf = await fsp.readFile(dest);
+        const actual = crypto.createHash('sha256').update(buf).digest('hex');
+        if (actual !== sha) {
+          await fsp.rm(dest, { force: true });
+          lastError = new Error('sha256 mismatch (curl)');
+          continue;
+        }
+        return {
+          name: name || 'SWF_' + sha.slice(0, 8),
+          file: '_imports/' + fileName,
+          sha256: sha,
+          size: formatSize(buf.length),
+          source,
+          category: '休闲',
+        };
+      }
     }
   }
 
@@ -191,4 +227,344 @@ export function readManifest(filePath) {
 export async function writeManifest(manifest, filePath) {
   await fsp.mkdir(path.dirname(path.resolve(filePath)), { recursive: true });
   await fsp.writeFile(filePath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+}
+
+// ============================================================
+// 共享资料库（GUI 与 CLI 读同一份 data/collections.json）
+// ============================================================
+
+export const LIBRARY_FILE = 'collections.json';
+export const CONFIG_FILE = 'app-config.json';
+export const LIBRARY_VERSION = 2;
+
+export function libraryPath(dataDir = defaultDataDir()) {
+  return path.join(dataDir, LIBRARY_FILE);
+}
+
+export function configPath(dataDir = defaultDataDir()) {
+  return path.join(dataDir, CONFIG_FILE);
+}
+
+export function emptyLibrary() {
+  return { version: LIBRARY_VERSION, updatedAt: new Date().toISOString(), collections: [], imports: [] };
+}
+
+export async function readLibrary(dataDir = defaultDataDir()) {
+  const file = libraryPath(dataDir);
+  try {
+    const raw = await fsp.readFile(file, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed.collections)) throw new Error('collections 不是数组');
+    parsed.imports = Array.isArray(parsed.imports) ? parsed.imports : [];
+    parsed.version = LIBRARY_VERSION;
+    return parsed;
+  } catch (err) {
+    if (err.code === 'ENOENT') return emptyLibrary();
+    throw new Error('读取 ' + file + ' 失败: ' + err.message);
+  }
+}
+
+export async function writeLibrary(library, dataDir = defaultDataDir()) {
+  library.version = LIBRARY_VERSION;
+  library.updatedAt = new Date().toISOString();
+  const file = libraryPath(dataDir);
+  await fsp.mkdir(path.dirname(file), { recursive: true });
+  const tmp = file + '.tmp';
+  await fsp.writeFile(tmp, JSON.stringify(library, null, 2) + '\n', 'utf8');
+  await fsp.rename(tmp, file);
+  return file;
+}
+
+function newId(prefix) {
+  return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+}
+
+export function findCollection(library, nameOrId) {
+  if (!nameOrId) return null;
+  return (library.collections || []).find((c) => c.id === nameOrId || c.name === nameOrId) || null;
+}
+
+export function ensureCollection(library, name, meta = {}) {
+  const existing = (library.collections || []).find((c) => c.name === name);
+  if (existing) return existing;
+  const col = {
+    id: newId('custom'),
+    name: name || '我的收藏',
+    nameEn: meta.nameEn || '',
+    description: meta.description || '',
+    icon: meta.icon || 'folder',
+    color: meta.color || '#6c5ce7',
+    games: [],
+  };
+  library.collections.push(col);
+  return col;
+}
+
+/** 把一条 game 追加进合集；按 sha256 或 localFile 去重。 */
+export function addGameToCollection(library, collectionName, game) {
+  const col = ensureCollection(library, collectionName);
+  const key = game.sha256 || game.localFile;
+  const dup = (col.games || []).some((g) => (g.sha256 || g.localFile) === key);
+  if (dup) return { added: false, collection: col };
+  const entry = {
+    id: newId('imported'),
+    name: game.name || '未命名',
+    nameEn: game.nameEn || '',
+    description: game.description || '',
+    category: game.category || '休闲',
+    localFile: game.localFile,
+    size: game.size || '',
+    year: game.year || 0,
+    source: game.source || '本地导入',
+    sha256: game.sha256 || '',
+    collectionId: col.id,
+  };
+  col.games.push(entry);
+  return { added: true, collection: col };
+}
+
+export function renameInLibrary(library, { sha256, localFile, collection }, newName) {
+  const cols = collection ? [findCollection(library, collection)].filter(Boolean) : library.collections || [];
+  for (const col of cols) {
+    for (const g of col.games || []) {
+      const hit = (sha256 && g.sha256 === sha256) || (localFile && (g.localFile || '').endsWith(localFile));
+      if (hit) { g.name = newName; return g; }
+    }
+  }
+  for (const g of library.imports || []) {
+    const hit = (sha256 && g.sha256 === sha256) || (localFile && (g.localFile || '').endsWith(localFile));
+    if (hit) { g.name = newName; return g; }
+  }
+  return null;
+}
+
+export function librarySummary(library) {
+  const collections = (library.collections || []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    description: c.description || '',
+    color: c.color || '',
+    games: (c.games || []).length,
+  }));
+  return {
+    ok: true,
+    version: library.version,
+    updatedAt: library.updatedAt,
+    collections,
+    imports: (library.imports || []).length,
+    totalGames: collections.reduce((n, c) => n + c.games, 0) + (library.imports || []).length,
+  };
+}
+
+// ============================================================
+// 应用配置（agent 可写的声明式外观/布局）
+// ============================================================
+
+export const CONFIG_ENUMS = {
+  'ui.theme': ['auto', 'light', 'dark'],
+  'ui.columns': ['auto', '2', '3', '4'],
+  'ui.density': ['comfortable', 'compact'],
+  'ui.sidebar': ['expanded', 'collapsed'],
+  'ui.playerFit': ['contain', 'width'],
+};
+
+export const THEME_PRESETS = {
+  bloom: { accent: '#e11d48', theme: 'light' },
+  night: { accent: '#e11d48', theme: 'dark' },
+  album: { accent: '#b45309', theme: 'light' },
+};
+
+export function defaultConfig() {
+  return {
+    version: 2,
+    ui: { accent: '#e11d48', theme: 'auto', columns: 'auto', density: 'comfortable', sidebar: 'expanded', playerFit: 'contain' },
+    home: { title: '我的 Flash 收藏', subtitle: '收集、整理、随时重温', greeting: true },
+    collections: { order: [], hidden: [] },
+    resources: [
+      { name: 'Flash保存计划', description: 'SWF 数字存档，支持按哈希下载', icon: 'archive', url: 'https://flash.zczc.cz' },
+      { name: 'Internet Archive', description: '海量 Flash 游戏与动画存档', icon: 'building', url: 'https://archive.org/details/softwarelibrary_flash' },
+      { name: 'Flashpoint', description: '十万级游戏的终极存档项目', icon: 'target', url: 'https://bluemaxima.org/flashpoint/' },
+      { name: 'Newgrounds', description: '经典 Flash 创作社区', icon: 'star', url: 'https://www.newgrounds.com/' },
+    ],
+    museum: [],
+  };
+}
+
+export function mergeConfig(base, patch) {
+  const out = JSON.parse(JSON.stringify(base));
+  for (const [key, value] of Object.entries(patch || {})) {
+    if (value && typeof value === 'object' && !Array.isArray(value) && out[key] && typeof out[key] === 'object' && !Array.isArray(out[key])) {
+      out[key] = mergeConfig(out[key], value);
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+/** 校验并归一化；越界值回退默认，返回 {config, warnings} */
+export function validateConfig(candidate) {
+  const def = defaultConfig();
+  const warnings = [];
+  const cfg = mergeConfig(def, candidate || {});
+  for (const [dotted, allowed] of Object.entries(CONFIG_ENUMS)) {
+    const [group, key] = dotted.split('.');
+    const v = String(cfg[group][key]);
+    if (!allowed.includes(v)) {
+      warnings.push(`${dotted}=${v} 不合法，回退 ${def[group][key]}`);
+      cfg[group][key] = def[group][key];
+    } else {
+      cfg[group][key] = v;
+    }
+  }
+  const accent = String(cfg.ui.accent || '');
+  if (/^#[0-9a-fA-F]{6}$/.test(accent)) {
+    cfg.ui.accent = accent.toLowerCase();
+  } else {
+    warnings.push('ui.accent 需为 #RRGGBB，已回退默认');
+    cfg.ui.accent = def.ui.accent;
+  }
+  cfg.home.title = String(cfg.home.title || def.home.title).slice(0, 40);
+  cfg.home.subtitle = String(cfg.home.subtitle || '').slice(0, 80);
+  cfg.home.greeting = cfg.home.greeting !== false;
+  cfg.collections.order = Array.isArray(cfg.collections.order) ? cfg.collections.order.slice(0, 200) : [];
+  cfg.collections.hidden = Array.isArray(cfg.collections.hidden) ? cfg.collections.hidden.slice(0, 200) : [];
+  cfg.version = 2;
+  return { config: cfg, warnings };
+}
+
+export async function readConfig(dataDir = defaultDataDir()) {
+  try {
+    const raw = await fsp.readFile(configPath(dataDir), 'utf8');
+    return validateConfig(JSON.parse(raw)).config;
+  } catch (err) {
+    return defaultConfig();
+  }
+}
+
+export async function writeConfig(config, dataDir = defaultDataDir()) {
+  const { config: clean, warnings } = validateConfig(config);
+  const file = configPath(dataDir);
+  await fsp.mkdir(path.dirname(file), { recursive: true });
+  const tmp = file + '.tmp';
+  await fsp.writeFile(tmp, JSON.stringify(clean, null, 2) + '\n', 'utf8');
+  await fsp.rename(tmp, file);
+  return { file, config: clean, warnings };
+}
+
+/** 支持 "ui.columns=3" 形式的点路径赋值 */
+export function applyConfigPatch(config, assignments) {
+  const next = JSON.parse(JSON.stringify(config));
+  for (const item of assignments) {
+    const m = /^([a-zA-Z]+)\.([a-zA-Z]+)=(.*)$/.exec(item);
+    if (!m) throw new Error('配置格式应为 group.key=value，收到: ' + item);
+    const [, group, key, rawValue] = m;
+    let value = rawValue;
+    if (value === 'true') value = true;
+    else if (value === 'false') value = false;
+    else if (/^\d+$/.test(value)) value = Number(value);
+    next[group] = next[group] || {};
+    next[group][key] = value;
+  }
+  return next;
+}
+
+export function applyThemePreset(config, presetName) {
+  const preset = THEME_PRESETS[presetName];
+  if (!preset) throw new Error('未知预设: ' + presetName + '，可选 ' + Object.keys(THEME_PRESETS).join('/'));
+  const next = JSON.parse(JSON.stringify(config));
+  next.ui.accent = preset.accent;
+  next.ui.theme = preset.theme;
+  return next;
+}
+
+// ============================================================
+// 存档站检索与解析（HTML 解析，站点结构变更时需同步）
+// ============================================================
+
+const SITE = 'https://flash.zczc.cz';
+
+async function fetchText(url) {
+  try {
+    const res = await fetch(url, {
+      headers: { 'user-agent': UA },
+      redirect: 'follow',
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} @ ${url}`);
+    return await res.text();
+  } catch (err) {
+    // 直连失败时走系统 curl（读系统代理）
+    try {
+      return execFileSync('curl', ['-sSL', '--max-time', '40', '-A', UA, url], {
+        encoding: 'utf8',
+        maxBuffer: 32 * 1024 * 1024,
+        timeout: 60000,
+      });
+    } catch (_) {
+      throw err;
+    }
+  }
+}
+
+function stripTags(html) {
+  return html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+}
+
+export async function searchArchive(keyword, { limit = 10 } = {}) {
+  const url = `${SITE}/flash?q=${encodeURIComponent(keyword)}`;
+  const html = await fetchText(url);
+  const items = [];
+  const seen = new Set();
+  const re = /<a[^>]+href="\/flash\/([0-9A-Z-]{14})"[^>]*>([\s\S]*?)<\/a>/g;
+  let m;
+  while ((m = re.exec(html)) && items.length < limit) {
+    const id = m[1];
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const text = stripTags(m[2]);
+    const title = text.replace(/^馆藏编号\s*[0-9A-Z-]{14}\s*/, '').split('又名：')[0].trim();
+    items.push({ id, title, url: `${SITE}/flash/${id}` });
+  }
+  return { ok: true, keyword, total: items.length, items };
+}
+
+export async function resolveArchiveItem(urlOrId) {
+  let id = urlOrId;
+  const m = /\/flash\/([0-9A-Z-]{14})/.exec(urlOrId);
+  if (m) id = m[1];
+  if (!/^[0-9A-Z-]{14}$/.test(id)) throw new Error('无法识别的馆藏编号或链接: ' + urlOrId);
+
+  const detailUrl = `${SITE}/flash/${id}`;
+  const html = await fetchText(detailUrl);
+  const text = stripTags(html);
+  const sha = (text.match(/SHA-256[^0-9a-f]{0,40}([a-f0-9]{64})/i) || [])[1] || null;
+  if (!sha) throw new Error('条目页没有找到 SHA-256: ' + detailUrl);
+  const titleMatch = /<title>([^<]*)<\/title>/i.exec(html);
+  const title = titleMatch ? titleMatch[1].replace(/\s*·\s*Flash 保存计划\s*$/, '').trim() : id;
+  const size = (text.match(/文件大小\s*([\d.]+\s*MB)/) || [])[1] || '';
+  const frames = (text.match(/帧数[^\d]{0,8}(\d+)\s*帧/) || [])[1] || '';
+  const stage = (text.match(/舞台尺寸\s*(\d+\s*×\s*\d+)/) || [])[1] || '';
+  return { ok: true, id, title, sha256: sha, size, frames: frames ? Number(frames) : 0, stage, url: detailUrl };
+}
+
+// ============================================================
+// 导出合集（复制 SWF + 清单，方便整包交给别人）
+// ============================================================
+
+export async function exportCollection(library, collectionName, outDir, { dataDir = defaultDataDir() } = {}) {
+  const col = findCollection(library, collectionName);
+  if (!col) throw new Error('没有这个合集: ' + collectionName);
+  const target = path.resolve(outDir);
+  const filesDir = path.join(target, '_imports');
+  await fsp.mkdir(filesDir, { recursive: true });
+  const games = [];
+  for (const g of col.games || []) {
+    const src = path.join(dataDir, g.localFile || '');
+    const base = path.basename(g.localFile || '');
+    if (fs.existsSync(src)) await fsp.copyFile(src, path.join(filesDir, base));
+    games.push(g);
+  }
+  const manifest = makeManifest(col.name, games, { description: col.description, icon: col.icon, color: col.color });
+  await writeManifest(manifest, path.join(target, 'manifest.json'));
+  return { ok: true, out: target, collection: col.name, games: games.length };
 }

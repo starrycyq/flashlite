@@ -57,17 +57,36 @@ Outputs go to `src-tauri/target/release/bundle/`.
 
 ## CLI & agent integration
 
+Since v2.0 the GUI and the CLI share the same library file (`data/collections.json`), so an agent can append to existing collections without touching the UI. See [`AGENTS.md`](AGENTS.md) for the agent-facing guide.
+
 Two Node tools are included in the repository (not bundled in the installer):
 
-- `cli/flashlite-cli.mjs` — scan, import, download by hash, merge manifests
+- `cli/flashlite-cli.mjs` — search the archive, add files, download by hash, rename, configure, export
 - `mcp/server.mjs` — MCP stdio server exposing the same operations
 
 ```powershell
-node cli/flashlite-cli.mjs scan D:\flash --collection "My Games" --copy --out manifest.json
-node cli/flashlite-cli.mjs import a.swf --collection "My Games" --out manifest.json
+node cli/flashlite-cli.mjs collections
+node cli/flashlite-cli.mjs search "MV" --limit 5
+node cli/flashlite-cli.mjs from-url https://flash.zczc.cz/flash/07N2-2XX1-KZSD --collection "Music MV"
+node cli/flashlite-cli.mjs add D:\flash --collection "My Games"
+node cli/flashlite-cli.mjs config set ui.columns=3 ui.theme=dark
 ```
 
-Import the generated manifest in the GUI (`+ Import → Collection manifest`). MCP tools: `get_paths`, `scan_swf`, `import_swf`, `download_by_hash`, `merge_manifests`.
+MCP tools: `list_collections`, `add_swf_to_collection`, `search_archive`, `import_from_url`, `get_config`, `set_config`, `rename_game`, `export_collection`, plus the legacy `scan_swf`, `download_by_hash`, `merge_manifests`.
+
+## Agent-configurable appearance
+
+`data/app-config.json` is declarative — an agent can restyle the app by editing it, without touching code:
+
+```json
+{
+  "ui": { "accent": "#e11d48", "theme": "auto", "columns": "auto", "density": "comfortable", "sidebar": "expanded", "playerFit": "contain" },
+  "home": { "title": "My Flash Library", "subtitle": "", "greeting": true },
+  "collections": { "order": [], "hidden": [] }
+}
+```
+
+The same options are available in the app under the appearance button, including a reset to defaults.
 
 ## Providing Flash Player (optional)
 

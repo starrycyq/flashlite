@@ -711,6 +711,60 @@ struct DownloadResult {
     size_bytes: Option<u64>,
 }
 
+#[derive(Clone, serde::Serialize)]
+struct DownloadProgress {
+    sha256: String,
+    received: u64,
+    total: Option<u64>,
+}
+
+/// 允许 GUI 读写的资料文件白名单（与 CLI 共用同一份）。
+const DATA_FILES: [&str; 2] = ["collections.json", "app-config.json"];
+
+fn data_file_path(name: &str) -> Result<PathBuf, String> {
+    if !DATA_FILES.contains(&name) {
+        return Err(format!("不允许访问的数据文件: {}", name));
+    }
+    Ok(data_root().join(name))
+}
+
+#[tauri::command]
+fn read_data_json(name: String) -> Result<Option<String>, String> {
+    let path = data_file_path(&name)?;
+    if !path.is_file() {
+        return Ok(None);
+    }
+    std::fs::read_to_string(&path).map(Some).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn write_data_json(name: String, content: String) -> Result<String, String> {
+    if content.len() > 8 * 1024 * 1024 {
+        return Err("内容超过 8MB，拒绝写入".into());
+    }
+    serde_json::from_str::<serde_json::Value>(&content)
+        .map_err(|e| format!("不是合法的 JSON: {}", e))?;
+    let path = data_file_path(&name)?;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, content.as_bytes()).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+fn data_paths() -> serde_json::Value {
+    let root = data_root();
+    serde_json::json!({
+        "dataDir": root.to_string_lossy(),
+        "importsDir": imports_dir_path().to_string_lossy(),
+        "libraryFile": root.join("collections.json").to_string_lossy(),
+        "configFile": root.join("app-config.json").to_string_lossy(),
+    })
+}
+
 fn build_client() -> Result<reqwest::blocking::Client, String> {
     let mut builder = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(120))
@@ -752,7 +806,10 @@ fn resolve_download_dir(output_dir: &str) -> Result<PathBuf, String> {
 }
 
 #[tauri::command]
-fn download_swf(sha256: String, output_dir: String) -> DownloadResult {
+fn download_swf(app: tauri::AppHandle, sha256: String, output_dir: String) -> DownloadResult {
+    use std::io::Read;
+    use tauri::Emitter;
+
     let sha = sha256.trim().to_lowercase();
     if sha.len() != 64 || !sha.chars().all(|c| c.is_ascii_hexdigit()) {
         return DownloadResult {
@@ -832,13 +889,39 @@ fn download_swf(sha256: String, output_dir: String) -> DownloadResult {
                 continue;
             }
 
-            let bytes = match response.bytes() {
-                Ok(b) => b,
-                Err(e) => {
-                    last_error = format!("读取响应体失败: {}", e);
-                    continue;
+            let total = response.content_length();
+            let mut bytes: Vec<u8> = Vec::with_capacity(total.unwrap_or(0) as usize);
+            let mut received: u64 = 0;
+            let mut failed = false;
+            {
+                let mut reader = response;
+                let mut buf = [0u8; 64 * 1024];
+                loop {
+                    match reader.read(&mut buf) {
+                        Ok(0) => break,
+                        Ok(n) => {
+                            bytes.extend_from_slice(&buf[..n]);
+                            received += n as u64;
+                            let _ = app.emit(
+                                "download-progress",
+                                DownloadProgress {
+                                    sha256: sha.clone(),
+                                    received,
+                                    total,
+                                },
+                            );
+                        }
+                        Err(e) => {
+                            last_error = format!("读取响应体失败: {}", e);
+                            failed = true;
+                            break;
+                        }
+                    }
                 }
-            };
+            }
+            if failed {
+                continue;
+            }
 
             let mut hasher = Sha256::new();
             hasher.update(&bytes);
@@ -930,6 +1013,9 @@ pub fn run() {
             read_swf_file,
             parse_swf_header,
             check_swf_file,
+            read_data_json,
+            write_data_json,
+            data_paths,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

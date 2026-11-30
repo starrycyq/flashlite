@@ -208,6 +208,12 @@ function renderCollections() {
     destroyRuffle()
     showPage('collection-grid')
 
+    const cfg = getAppConfig()
+    const pageTitle = document.getElementById('page-title')
+    if (pageTitle && state.currentPage === 'home') {
+        pageTitle.textContent = cfg.home.title || '我的 Flash 收藏'
+    }
+
     const grid = document.getElementById('collection-grid')
     grid.innerHTML = ''
     const allCols = getAllCollections()
@@ -410,8 +416,12 @@ function renderGameCards(games, base) {
                             }
                         }
                     } else {
-                        if (await showConfirm('删除游戏', '确定删除「' + game.name + '」？将同时删除 SWF 文件。')) {
-                            if (tauri && game.localFile) {
+                        if (await showConfirm('删除游戏', '确定删除「' + game.name + '」？若没有其他合集引用，会同时删除 SWF 文件。')) {
+                            const sharedByCollection = getCustomCollections().some(c =>
+                                (c.games || []).some(g => g.localFile === game.localFile && g.id !== game.id))
+                            const sharedByImport = getImportedGames().some(g => g.localFile === game.localFile && g.id !== game.id)
+                            const stillUsed = sharedByCollection || sharedByImport
+                            if (!stillUsed && tauri && game.localFile) {
                                 try {
                                     await tauri.core.invoke('delete_swf_file', {
                                         collectionId: '_imports',
@@ -422,11 +432,11 @@ function renderGameCards(games, base) {
                                 }
                             }
                             const imported = state.importedGames.filter(g => g.id !== game.id)
-                            localStorage.setItem('flashlite_imported_games', JSON.stringify(imported))
+                            saveImportedGames(imported)
                             state.importedGames = imported
                             state.currentGames = imported
                             renderGameCards(imported, base)
-                            showToast('已删除游戏和文件', 'success')
+                            showToast(stillUsed ? '已移除条目，文件仍被其他合集使用' : '已删除游戏和文件', 'success')
                         }
                     }
                 }
@@ -1244,15 +1254,20 @@ async function handleFileDrop(files) {
 }
 
 async function startDownload() {
-    const sha = document.getElementById('sha-input').value.trim()
-    if (sha.length !== 64) { showDownloadStatus('请输入完整的 64 位 SHA256 哈希', false); return }
+    const rawInput = document.getElementById('sha-input').value.trim()
+    const sha = rawInput.toLowerCase()
+    if (!/^[a-f0-9]{64}$/.test(sha)) { showDownloadStatus('请输入完整的 64 位 SHA256 哈希', false); return }
 
     const status = document.getElementById('download-status')
     const playBtn = document.getElementById('btn-play-downloaded')
+    const progress = document.getElementById('download-progress')
+    const bar = progress ? progress.querySelector('.download-progress-bar') : null
+    const nameInput = (document.getElementById('download-name')?.value || '').trim()
     status.className = 'download-status'
     status.textContent = '下载中...'
     status.classList.remove('hidden')
     playBtn.classList.add('hidden')
+    if (progress && bar) { progress.classList.remove('hidden'); bar.style.width = '0%' }
 
     const destSelect = document.getElementById('download-dest-select')
     const selectedDest = destSelect.value
@@ -1261,6 +1276,7 @@ async function startDownload() {
     if (tauri) {
         try {
             const result = await tauri.core.invoke('download_swf', { sha256: sha, outputDir: importDir })
+            if (progress) progress.classList.add('hidden')
             if (result.success) {
                 showDownloadStatus('下载成功，共 ' + result.size_bytes + ' 字节', true)
                 const fileName = sha.substring(0, 16) + '.swf'
@@ -1272,7 +1288,7 @@ async function startDownload() {
                 const sizeStr = (result.size_bytes / 1024).toFixed(1) + 'KB'
                 const gameInfo = {
                     id: 'downloaded_' + Date.now(),
-                    name: 'SWF_' + sha.substring(0, 8),
+                    name: nameInput || ('SWF_' + sha.substring(0, 8)),
                     nameEn: '',
                     description: '从 Flash保存计划 下载',
                     category: '休闲',
@@ -1292,6 +1308,7 @@ async function startDownload() {
                 if (customColDownload) {
                     const updatedGames = [...(customColDownload.games || []), gameInfo]
                     updateCustomCollectionGames(selectedDest, updatedGames)
+                    flushLibrary()
                 } else {
                     saveImportedGame(gameInfo)
                 }
@@ -1302,11 +1319,36 @@ async function startDownload() {
                 showDownloadStatus('失败：' + result.message, false)
             }
         } catch (e) {
+            if (progress) progress.classList.add('hidden')
             showDownloadStatus('下载失败: ' + e, false)
         }
     } else {
         showDownloadStatus('下载功能仅限 Tauri 桌面应用内使用', false)
     }
+}
+
+function bindDownloadProgress() {
+    if (!tauri || !tauri.event || typeof tauri.event.listen !== 'function') return
+    tauri.event.listen('download-progress', (ev) => {
+        const p = ev.payload || {}
+        const wrap = document.getElementById('download-progress')
+        const bar = wrap && wrap.querySelector('.download-progress-bar')
+        const status = document.getElementById('download-status')
+        if (!wrap || !bar) return
+        const total = Number(p.total || 0)
+        const received = Number(p.received || 0)
+        wrap.classList.remove('hidden')
+        const pct = total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0
+        bar.style.width = pct + '%'
+        if (status) {
+            const mb = (n) => (n / 1048576).toFixed(1)
+            status.className = 'download-status'
+            status.classList.remove('hidden')
+            status.textContent = total > 0
+                ? `下载中 ${pct}%（${mb(received)} / ${mb(total)} MB）`
+                : `下载中（${mb(received)} MB）`
+        }
+    })
 }
 
 function playImportedGame() {
@@ -1318,15 +1360,13 @@ function playImportedGame() {
 }
 
 function saveImportedGame(gameInfo) {
-    const imported = JSON.parse(localStorage.getItem('flashlite_imported_games') || '[]')
-    imported.push({ ...gameInfo, importTime: Date.now() })
-    localStorage.setItem('flashlite_imported_games', JSON.stringify(imported))
-    state.importedGames = imported
+    addImportedGame(gameInfo)
+    state.importedGames = getImportedGames()
+    flushLibrary()
 }
 
 function loadImportedGames() {
-    const raw = JSON.parse(localStorage.getItem('flashlite_imported_games') || '[]')
-    state.importedGames = raw.map(g => {
+    state.importedGames = getImportedGames().map(g => {
         if (g.localFile && !g.localFile.startsWith('_imports/') && !g.localFile.startsWith('collections/')) {
             return { ...g, localFile: '_imports/' + g.localFile }
         }
@@ -1335,12 +1375,10 @@ function loadImportedGames() {
 }
 
 function removeImportedGameByFilename(filename) {
-    const imported = state.importedGames.filter(g => {
-        const localName = g.localFile ? g.localFile.split('/').pop() : ''
-        return localName !== filename
-    })
-    localStorage.setItem('flashlite_imported_games', JSON.stringify(imported))
-    state.importedGames = imported
+    const target = state.importedGames.find(g => (g.localFile ? g.localFile.split('/').pop() : '') === filename)
+    if (target) removeImportedGame(target.id)
+    state.importedGames = getImportedGames()
+    flushLibrary()
 }
 
 function showDownloadStatus(msg, ok) {
@@ -1351,10 +1389,10 @@ function showDownloadStatus(msg, ok) {
     if (!ok) {
         const hints = []
         if (msg.includes('代理') || msg.includes('proxy') || msg.includes('connect')) {
-            hints.push('💡 提示：如使用了 VPN/代理，可尝试设置环境变量 <code>FLASHLITE_NO_PROXY=1</code> 后重启应用')
+            hints.push('提示：如使用了 VPN/代理，可尝试设置环境变量 <code>FLASHLITE_NO_PROXY=1</code> 后重启应用')
         }
         if (msg.includes('timeout') || msg.includes('超时')) {
-            hints.push('💡 提示：连接超时，可能是网络不稳定或源站不可达')
+            hints.push('提示：连接超时，可能是网络不稳定或源站不可达')
         }
         if (hints.length > 0) {
             s.innerHTML += '<br><span style="font-size:0.85em;opacity:0.8">' + hints.join('<br>') + '</span>'
@@ -1383,7 +1421,7 @@ function openEditGameModal(game) {
     if (game.swfFrameRate > 0) parts.push(game.swfFrameRate.toFixed(1) + ' fps')
     if (parts.length > 0) {
         infoBox.classList.remove('hidden')
-        infoBox.querySelector('.edit-swf-label').textContent = '📄 ' + parts.join(' · ')
+        infoBox.querySelector('.edit-swf-label').textContent = parts.join(' · ')
     } else {
         infoBox.classList.add('hidden')
     }
@@ -1510,7 +1548,7 @@ async function saveEditGame() {
                 state.importedGames[idx] = gameToMove
             }
         }
-        localStorage.setItem('flashlite_imported_games', JSON.stringify(state.importedGames))
+        saveImportedGames(state.importedGames)
         const customCols = getCustomCollections()
         for (const col of customCols) {
             const gIdx = (col.games || []).findIndex(g => g.id === _editingGameId)
@@ -1537,7 +1575,7 @@ async function saveEditGame() {
             const idx = state.importedGames.findIndex(g => g.id === _editingGameId)
             if (idx !== -1) {
                 state.importedGames.splice(idx, 1)
-                localStorage.setItem('flashlite_imported_games', JSON.stringify(state.importedGames))
+                saveImportedGames(state.importedGames)
             }
         }
         for (const col of customCols) {
@@ -1603,6 +1641,138 @@ async function saveEditGame() {
     showToast('修改已保存', 'success')
 }
 
+// ===================== APPEARANCE =====================
+
+function syncAppearanceUi() {
+    const cfg = getAppConfig()
+    const ui = cfg.ui || {}
+    const mark = (sel, value, attr) => {
+        document.querySelectorAll(sel + ' button').forEach(b => {
+            b.classList.toggle('active', (b.dataset[attr] || '') === String(value))
+        })
+    }
+    mark('#appearance-theme', ui.theme, 'value')
+    mark('#appearance-columns', ui.columns, 'value')
+    mark('#appearance-density', ui.density, 'value')
+    mark('#appearance-sidebar', ui.sidebar, 'value')
+    document.querySelectorAll('#appearance-accent button').forEach(b => {
+        b.classList.toggle('active', (b.dataset.color || '').toLowerCase() === String(ui.accent || '').toLowerCase())
+    })
+    const titleInput = document.getElementById('appearance-title')
+    if (titleInput) titleInput.value = cfg.home.title || ''
+}
+
+async function openAppearanceModal() {
+    syncAppearanceUi()
+    const pathEl = document.getElementById('appearance-path')
+    if (tauri && pathEl) {
+        try {
+            const paths = await tauri.core.invoke('data_paths')
+            pathEl.textContent = '配置文件：' + paths.configFile
+        } catch (_) { pathEl.textContent = '配置文件：data/app-config.json' }
+    }
+    openModal('appearance-modal')
+}
+
+function bindAppearance() {
+    const btn = document.getElementById('btn-appearance')
+    if (btn) btn.onclick = openAppearanceModal
+    const close = document.getElementById('appearance-close-btn')
+    if (close) close.onclick = () => closeModal('appearance-modal')
+    const modal = document.getElementById('appearance-modal')
+    if (modal) modal.addEventListener('click', function (e) { if (e.target === this) closeModal('appearance-modal') })
+
+    const bindSegmented = (id, group, key) => {
+        const el = document.getElementById(id)
+        if (!el) return
+        el.addEventListener('click', async (e) => {
+            const target = e.target.closest('button[data-value]')
+            if (!target) return
+            await saveAppConfig({ [group]: { [key]: target.dataset.value } })
+            syncAppearanceUi()
+        })
+    }
+    bindSegmented('appearance-theme', 'ui', 'theme')
+    bindSegmented('appearance-columns', 'ui', 'columns')
+    bindSegmented('appearance-density', 'ui', 'density')
+    bindSegmented('appearance-sidebar', 'ui', 'sidebar')
+
+    const accent = document.getElementById('appearance-accent')
+    if (accent) {
+        accent.addEventListener('click', async (e) => {
+            const target = e.target.closest('button[data-color]')
+            if (!target) return
+            await saveAppConfig({ ui: { accent: target.dataset.color } })
+            syncAppearanceUi()
+        })
+    }
+
+    const preset = document.getElementById('appearance-preset')
+    if (preset) {
+        preset.addEventListener('click', async (e) => {
+            const target = e.target.closest('button[data-preset]')
+            if (!target) return
+            await applyThemePreset(target.dataset.preset)
+            syncAppearanceUi()
+            showToast('已套用预设', 'success')
+        })
+    }
+
+    const titleInput = document.getElementById('appearance-title')
+    if (titleInput) {
+        titleInput.addEventListener('change', async () => {
+            const value = titleInput.value.trim() || '我的 Flash 收藏'
+            await saveAppConfig({ home: { title: value } })
+            const pageTitle = document.getElementById('page-title')
+            if (pageTitle && state.currentPage === 'home') pageTitle.textContent = value
+        })
+    }
+
+    const reset = document.getElementById('appearance-reset')
+    if (reset) {
+        reset.onclick = async () => {
+            await resetAppConfig()
+            syncAppearanceUi()
+            const pageTitle = document.getElementById('page-title')
+            if (pageTitle && state.currentPage === 'home') pageTitle.textContent = getAppConfig().home.title
+            showToast('已恢复默认外观', 'info')
+        }
+    }
+}
+
+// ===================== 外部改动同步（CLI / agent 写入） =====================
+
+let _lastLibraryStamp = ''
+
+async function bindExternalSync() {
+    const lib = await reloadLibrary()
+    _lastLibraryStamp = lib.updatedAt || ''
+
+    window.addEventListener('focus', async () => {
+        try {
+            const next = await reloadLibrary()
+            const stamp = next.updatedAt || ''
+            const cfgBefore = JSON.stringify(getAppConfig())
+            await reloadUiConfig()
+            const cfgChanged = JSON.stringify(getAppConfig()) !== cfgBefore
+            if (stamp && stamp !== _lastLibraryStamp) {
+                _lastLibraryStamp = stamp
+                if (state.currentPage === 'home') {
+                    renderCollections()
+                } else if (state.currentPage === 'imported') {
+                    loadImportedGames()
+                    showImportedGames()
+                } else if (state.currentPage === 'collection' && state.currentCollectionId) {
+                    showGrid(state.currentCollectionId)
+                }
+                showToast('检测到外部更新，已刷新', 'info')
+            } else if (cfgChanged) {
+                if (state.currentPage === 'home') renderCollections()
+            }
+        } catch (_) { }
+    })
+}
+
 // ===================== INIT =====================
 
 async function init() {
@@ -1620,6 +1790,9 @@ async function init() {
     initImportDestSelectors()
     initSidebar()
     initConfirmModal()
+    bindAppearance()
+    bindDownloadProgress()
+    bindExternalSync()
 
     navigateTo('home')
 

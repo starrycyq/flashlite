@@ -2009,3 +2009,213 @@ html, body {
 }
 .collection-delete-btn:hover { background: #fef2f2; color: var(--red); }
 .collection-delete-btn .icon { width: 16px; height: 16px; }
+
+/* ============================================================
+   v2.0 外观与布局（由 data/app-config.json 驱动）
+   ============================================================ */
+
+/* 深色主题 */
+[data-theme="dark"] {
+    --bg: #0f0f12;
+    --surface: #18181c;
+    --surface2: #22222a;
+    --text: #f4f4f5;
+    --text2: #a1a1aa;
+    --text3: #7b7b85;
+    --border: #2c2c35;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 1px 3px rgba(0, 0, 0, .4);
+    --shadow-lg: 0 14px 40px rgba(0, 0, 0, .6);
+}
+
+[data-theme="dark"] .collection-card {
+    border-color: rgba(255, 255, 255, .05);
+}
+
+[data-theme="dark"] .ruffle-wrapper {
+    background: #000;
+}
+
+[data-theme="dark"] .modal-panel,
+[data-theme="dark"] .top-header,
+[data-theme="dark"] .sidebar {
+    background: var(--surface);
+}
+
+/* 列数 */
+.collection-grid {
+    grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+}
+
+[data-columns="2"] .collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-columns="3"] .collection-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+[data-columns="4"] .collection-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* 密度 */
+[data-density="compact"] .collection-card {
+    padding: 18px;
+}
+
+[data-density="compact"] .collection-grid,
+[data-density="compact"] .game-grid {
+    gap: 12px;
+}
+
+[data-density="compact"] .game-card {
+    padding: 12px;
+}
+
+/* 侧边栏收起 */
+[data-sidebar="collapsed"] {
+    --sidebar-width: 72px;
+}
+
+[data-sidebar="collapsed"] .sidebar-logo-text,
+[data-sidebar="collapsed"] .nav-label,
+[data-sidebar="collapsed"] .sidebar-section,
+[data-sidebar="collapsed"] .sidebar-footer {
+    display: none;
+}
+
+[data-sidebar="collapsed"] .sidebar-logo {
+    justify-content: center;
+}
+
+[data-sidebar="collapsed"] .nav-item {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* 播放器适配：不让画面被窗口底部裁掉 */
+.ruffle-wrapper {
+    max-height: calc(100vh - 190px);
+    max-width: 100%;
+}
+
+.ruffle-wrapper ruffle-player {
+    max-height: calc(100vh - 190px);
+    max-width: 100%;
+}
+
+[data-playerfit="contain"] .ruffle-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+[data-playerfit="width"] .ruffle-wrapper {
+    width: 100%;
+}
+
+/* 下载进度 */
+.download-progress {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 10px;
+}
+
+.download-progress-bar {
+    height: 100%;
+    width: 0;
+    background: var(--primary);
+    transition: width .18s ease;
+}
+
+/* 外观面板 */
+.appearance-hint {
+    font-size: 12.5px;
+    color: var(--text3);
+    margin-bottom: 14px;
+    line-height: 1.6;
+}
+
+.appearance-hint code {
+    background: var(--surface2);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.segmented {
+    display: flex;
+    gap: 4px;
+    background: var(--surface2);
+    padding: 4px;
+    border-radius: 10px;
+}
+
+.segmented button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--text2);
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all var(--transition);
+    font-family: inherit;
+}
+
+.segmented button:hover {
+    color: var(--text);
+}
+
+.segmented button.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+    font-weight: 600;
+}
+
+.color-row {
+    display: flex;
+    gap: 10px;
+}
+
+.color-row button {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform var(--transition), border-color var(--transition);
+}
+
+.color-row button:hover {
+    transform: scale(1.08);
+}
+
+.color-row button.active {
+    border-color: var(--text);
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--text);
+}
+
+.appearance-path {
+    margin-top: 12px;
+    font-size: 11.5px;
+    color: var(--text3);
+    word-break: break-all;
+    text-align: center;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 深色模式下让原生滚动条也走深色 */
+[data-theme="dark"] {
+    color-scheme: dark;
+}
