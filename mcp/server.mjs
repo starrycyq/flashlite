@@ -51,12 +51,36 @@ const TOOLS = [
     },
   },
   {
-    name: 'import_from_url',
-    description: '给一个 flash.zczc.cz 条目链接或馆藏编号：解析标题与 SHA256，下载校验后追加到合集。用户丢链接给 agent 时用这个。',
+    name: 'search_oldswf',
+    description: '检索 oldswf.com，返回游戏编号、中文标题与链接；再用 import_from_url 入库。',
     inputSchema: {
       type: 'object',
       properties: {
-        url: { type: 'string', description: '条目链接或 14 位馆藏编号' },
+        keyword: { type: 'string', description: '关键词（游戏名等）' },
+        limit: { type: 'number', description: '返回条数，默认 10' },
+      },
+      required: ['keyword'],
+    },
+  },
+  {
+    name: 'search_archive_dot_org',
+    description: '检索 Internet Archive 的 Flash 存档，返回 identifier、标题与链接；再用 import_from_url 入库。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        keyword: { type: 'string', description: '关键词（作品名等）' },
+        limit: { type: 'number', description: '返回条数，默认 10' },
+      },
+      required: ['keyword'],
+    },
+  },
+  {
+    name: 'import_from_url',
+    description: '给一个存档站链接：自动识别来源（Flash保存计划 / oldswf / Internet Archive），解析标题并下载 SWF，追加到合集。用户丢链接给 agent 时用这个。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: '条目链接或编号（oldswf 编号、czc 馆藏编号、archive.org identifier）' },
         collection: { type: 'string', description: '目标合集名称' },
         name: { type: 'string', description: '覆盖显示名' },
         data_dir: { type: 'string', description: '覆盖数据目录（测试用）' },
@@ -234,15 +258,35 @@ async function callTool(name, args = {}) {
       if (!args.keyword) throw new Error('缺少参数 keyword');
       return lib.searchArchive(args.keyword, { limit: args.limit || 10 });
 
+    case 'search_oldswf':
+      if (!args.keyword) throw new Error('缺少参数 keyword');
+      return lib.searchOldswf(args.keyword, { limit: args.limit || 10 });
+
+    case 'search_archive_dot_org':
+      if (!args.keyword) throw new Error('缺少参数 keyword');
+      return lib.searchArchiveDotOrg(args.keyword, { limit: args.limit || 10 });
+
     case 'import_from_url': {
       if (!args.url) throw new Error('缺少参数 url');
-      const item = await lib.resolveArchiveItem(args.url);
-      const game = await lib.downloadSwf(item.sha256, { dataDir, name: args.name || item.title });
+      let game;
+      if (/oldswf\.com\/game\/\d+/.test(args.url) || /^\d+$/.test(args.url)) {
+        const item = await lib.resolveOldswfItem(args.url);
+        game = await lib.downloadFromOldswf(item.id, { dataDir, name: args.name || item.title });
+      } else if (/archive\.org\/details\//.test(args.url)) {
+        const m = /\/details\/([a-zA-Z0-9_-]+)/.exec(args.url);
+        const identifier = m ? m[1] : args.url;
+        const item = await lib.resolveArchiveDotOrg(identifier);
+        game = await lib.downloadFromArchiveDotOrg(identifier, { dataDir, name: args.name || item.title });
+      } else {
+        const item = await lib.resolveArchiveItem(args.url);
+        game = await lib.downloadSwf(item.sha256, { dataDir, name: args.name || item.title });
+      }
       const library = await lib.readLibrary(dataDir);
       const { added } = lib.addGameToCollection(library, collection, game);
       await lib.writeLibrary(library, dataDir);
       const col = lib.findCollection(library, collection);
-      return { ok: true, item, collection: col.name, game, added, total: col.games.length };
+      const nameHint = lib.nameNeedsReview(game.name) ? '名称可能是哈希或拼音，建议用 rename_game 补上真名' : null;
+      return { ok: true, game, collection: col.name, added, total: col.games.length, nameHint };
     }
 
     case 'get_config':

@@ -42,7 +42,9 @@ Windows 安装包在 GitHub Releases（`starrycyq/flashlite`），默认装到 `
 | `list_collections` | 列出合集与条目数（`detail:true` 返回完整条目） |
 | `add_swf_to_collection` | 文件/目录入库，直接追加到指定合集，按 sha256 去重 |
 | `search_archive` | 按关键词检索 flash.zczc.cz，返回馆藏编号与标题 |
-| `import_from_url` | 给链接或馆藏编号：解析标题与哈希、下载、入库 |
+| `search_oldswf` | 按关键词检索 oldswf.com，返回编号与中文标题 |
+| `search_archive_dot_org` | 按关键词检索 Internet Archive，返回 identifier 与标题 |
+| `import_from_url` | 给链接或编号：自动识别来源（czc / oldswf / Archive.org），解析标题、下载、入库 |
 | `get_config` / `set_config` | 读写外观配置（`ui.columns=3` 形式或预设） |
 | `rename_game` | 改条目显示名 |
 | `export_collection` | 复制 SWF + 生成 manifest.json |
@@ -52,7 +54,11 @@ Windows 安装包在 GitHub Releases（`starrycyq/flashlite`），默认装到 `
 ```bash
 node cli/flashlite-cli.mjs collections
 node cli/flashlite-cli.mjs search "MV" --limit 5
+node cli/flashlite-cli.mjs search-oldswf "黄金矿工" --limit 5
+node cli/flashlite-cli.mjs search-archive "gold miner" --limit 5
 node cli/flashlite-cli.mjs from-url https://flash.zczc.cz/flash/07N2-2XX1-KZSD --collection "经典音乐 MV"
+node cli/flashlite-cli.mjs from-url https://oldswf.com/game/2 --collection "经典小游戏"
+node cli/flashlite-cli.mjs from-url https://archive.org/details/snowy04 --collection "经典小游戏"
 node cli/flashlite-cli.mjs add D:\swf --collection "我的收藏"
 node cli/flashlite-cli.mjs download <sha256> --collection "我的收藏" --name "作品名"
 node cli/flashlite-cli.mjs rename <sha256> --name "作品名"
@@ -83,6 +89,24 @@ node cli/flashlite-cli.mjs config preset night
 ```
 
 越界值会被校验回退，GUI 里“外观与布局”面板可一键恢复默认。
+
+## 资源站与取名
+
+应用内置 6 个资源站链接（`app-config.json` 的 `resources` 数组）：
+
+| 资源站 | CLI 下载 | 自动取名 |
+|---|---|---|
+| Flash保存计划（czc） | 有（按 SHA 或馆藏编号） | 有（详情页标题） |
+| oldswf | 有（按游戏编号） | 有（页面标题含中文名） |
+| Internet Archive | 有（按 identifier） | 有（API 返回 title） |
+| swfchan | 仅链接 | 无 |
+| Flashpoint | 仅链接 | 无（API 不可用） |
+| Newgrounds | 仅链接 | 无 |
+
+**取名流程**：
+1. 优先用 `from-url` / `import_from_url`（存档链接）——自动取标题，名字准确
+2. `download <SHA>` 或 `add <本地文件>` 下载后，输出含 `nameHint` 字段——若名字像哈希或拼音，提示用 `rename` 补真名
+3. SWF 文件二进制无内嵌标题元数据，无法从文件本身取名
 
 ## 规则
 

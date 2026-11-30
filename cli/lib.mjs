@@ -383,7 +383,9 @@ export function defaultConfig() {
     collections: { order: [], hidden: [] },
     resources: [
       { name: 'Flash保存计划', description: 'SWF 数字存档，支持按哈希下载', icon: 'archive', url: 'https://flash.zczc.cz' },
-      { name: 'Internet Archive', description: '海量 Flash 游戏与动画存档', icon: 'building', url: 'https://archive.org/details/softwarelibrary_flash' },
+      { name: 'oldswf', description: '五万多款经典 Flash 小游戏，支持直接下载', icon: 'gamepad', url: 'https://oldswf.com' },
+      { name: 'Internet Archive', description: '海量 Flash 游戏与动画存档，可按 identifier 下载', icon: 'building', url: 'https://archive.org/details/softwarelibrary_flash' },
+      { name: 'swfchan', description: '老牌 SWF 存档站', icon: 'archive', url: 'https://swfchan.com' },
       { name: 'Flashpoint', description: '十万级游戏的终极存档项目', icon: 'target', url: 'https://bluemaxima.org/flashpoint/' },
       { name: 'Newgrounds', description: '经典 Flash 创作社区', icon: 'star', url: 'https://www.newgrounds.com/' },
     ],
@@ -546,6 +548,165 @@ export async function resolveArchiveItem(urlOrId) {
   const frames = (text.match(/帧数[^\d]{0,8}(\d+)\s*帧/) || [])[1] || '';
   const stage = (text.match(/舞台尺寸\s*(\d+\s*×\s*\d+)/) || [])[1] || '';
   return { ok: true, id, title, sha256: sha, size, frames: frames ? Number(frames) : 0, stage, url: detailUrl };
+}
+
+// ============================================================
+// oldswf.com 检索与下载
+// ============================================================
+
+const OLDSWF = 'https://oldswf.com';
+
+export async function searchOldswf(keyword, { limit = 10 } = {}) {
+  const url = `${OLDSWF}/search.php?name=${encodeURIComponent(keyword)}`;
+  const html = await fetchText(url);
+  const items = [];
+  const re = /<a\s+href='\/game\/(\d+)'\s+target='_blank'>([^<]+)<\/a>/g;
+  let m;
+  while ((m = re.exec(html)) && items.length < limit) {
+    items.push({ id: m[1], title: m[2].trim(), url: `${OLDSWF}/game/${m[1]}` });
+  }
+  if (!items.length) {
+    // 备用解析：游戏名在 <div> 里，链接在 <a href='/game/N'>
+    const re2 = /href='\/game\/(\d+)'[^>]*>([^<]+)/g;
+    while ((m = re2.exec(html)) && items.length < limit) {
+      items.push({ id: m[1], title: m[2].trim(), url: `${OLDSWF}/game/${m[1]}` });
+    }
+  }
+  return { ok: true, keyword, total: items.length, items };
+}
+
+export async function resolveOldswfItem(urlOrId) {
+  let id = urlOrId;
+  const m = /\/game\/(\d+)/.exec(urlOrId);
+  if (m) id = m[1];
+  if (!/^\d+$/.test(id)) throw new Error('无法识别的 oldswf 游戏编号或链接: ' + urlOrId);
+
+  const detailUrl = `${OLDSWF}/game/${id}`;
+  const html = await fetchText(detailUrl);
+  const titleMatch = /<title>([^<]*)<\/title>/i.exec(html);
+  let title = titleMatch ? titleMatch[1].replace(/\s*-\s*oldswf.*$/i, '').trim() : id;
+  // SWF 路径在 loadSwf("/data/game/{id}.swf")
+  const swfMatch = /loadSwf\("\/data\/game\/(\d+\.swf)"\)/.exec(html);
+  const swfPath = swfMatch ? `/data/game/${swfMatch[1]}` : `/data/game/${id}.swf`;
+  const swfUrl = `${OLDSWF}${swfPath}`;
+  return { ok: true, id, title, swfUrl, url: detailUrl };
+}
+
+export async function downloadFromOldswf(id, { dataDir = defaultDataDir(), name = '' } = {}) {
+  const item = await resolveOldswfItem(id);
+  const dir = importsDir(dataDir);
+  await fsp.mkdir(dir, { recursive: true });
+  // 从 swfUrl 提取真实文件名
+  const swfFileName = path.basename(item.swfUrl);
+  const dest = path.join(dir, swfFileName);
+
+  const buf = await downloadBinary(item.swfUrl);
+  await fsp.writeFile(dest, buf);
+  const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+
+  return {
+    name: name || item.title,
+    file: '_imports/' + swfFileName,
+    sha256,
+    size: formatSize(buf.length),
+    source: 'oldswf',
+    category: '休闲',
+  };
+}
+
+// ============================================================
+// Internet Archive 检索与下载
+// ============================================================
+
+const ARCHIVE = 'https://archive.org';
+
+export async function searchArchiveDotOrg(keyword, { limit = 10 } = {}) {
+  const url = `${ARCHIVE}/advancedsearch.php?q=collection%3Asoftwarelibrary_flash+AND+mediatype%3Asoftware+AND+title%3A%22${encodeURIComponent(keyword)}%22&fl[]=identifier&fl[]=title&rows=${limit}&output=json`;
+  const text = await fetchText(url);
+  const json = JSON.parse(text);
+  const items = (json.response?.docs || []).map((d) => ({
+    identifier: d.identifier,
+    title: d.title || d.identifier,
+    url: `${ARCHIVE}/details/${d.identifier}`,
+  }));
+  return { ok: true, keyword, total: items.length, items };
+}
+
+export async function resolveArchiveDotOrg(urlOrId) {
+  let identifier = urlOrId;
+  const m = /\/details\/([a-zA-Z0-9_-]+)/.exec(urlOrId);
+  if (m) identifier = m[1];
+  if (!identifier) throw new Error('无法识别的 Internet Archive identifier 或链接: ' + urlOrId);
+
+  const metaUrl = `${ARCHIVE}/metadata/${identifier}`;
+  const text = await fetchText(metaUrl);
+  let meta;
+  try { meta = JSON.parse(text); } catch { throw new Error('Internet Archive 元数据解析失败: ' + metaUrl); }
+
+  const title = meta.metadata?.title || identifier;
+  // 找 SWF 文件
+  const files = meta.files || [];
+  const swfFile = files.find((f) => f.name?.toLowerCase().endsWith('.swf'));
+  if (!swfFile) throw new Error('该条目没有 SWF 文件: ' + identifier);
+  const swfUrl = `${ARCHIVE}/download/${identifier}/${swfFile.name}`;
+  return { ok: true, identifier, title, swfUrl, swfName: swfFile.name, url: `${ARCHIVE}/details/${identifier}` };
+}
+
+export async function downloadFromArchiveDotOrg(identifier, { dataDir = defaultDataDir(), name = '' } = {}) {
+  const item = await resolveArchiveDotOrg(identifier);
+  const dir = importsDir(dataDir);
+  await fsp.mkdir(dir, { recursive: true });
+  const fileName = item.swfName;
+  const dest = path.join(dir, fileName);
+
+  const buf = await downloadBinary(item.swfUrl);
+  await fsp.writeFile(dest, buf);
+  const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+
+  return {
+    name: name || item.title,
+    file: '_imports/' + fileName,
+    sha256,
+    size: formatSize(buf.length),
+    source: 'Internet Archive',
+    category: '休闲',
+  };
+}
+
+// ============================================================
+// 通用二进制下载（带 curl 回退）
+// ============================================================
+
+async function downloadBinary(url, timeoutSec = 600) {
+  try {
+    const res = await fetch(url, { headers: { 'user-agent': UA }, redirect: 'follow' });
+    if (!res.ok) throw new Error(`HTTP ${res.status} @ ${url}`);
+    return Buffer.from(await res.arrayBuffer());
+  } catch (err) {
+    // 直连失败时走系统 curl（读系统代理）
+    const tmp = path.join(os.tmpdir(), 'flashlite-dl-' + Date.now() + '.bin');
+    try {
+      execFileSync('curl', ['-sSL', '--max-time', String(timeoutSec), '-A', UA, '-o', tmp, url], {
+        stdio: 'pipe',
+        timeout: (timeoutSec + 20) * 1000,
+      });
+      return await fsp.readFile(tmp);
+    } catch (curlErr) {
+      throw new Error('download failed: ' + (curlErr.message || err.message));
+    } finally {
+      try { await fsp.rm(tmp, { force: true }); } catch {}
+    }
+  }
+}
+
+// 检测名字是否像哈希或拼音（需要用户/agent 确认或修改）
+export function nameNeedsReview(name) {
+  if (!name) return true;
+  // 纯哈希：8+ 位十六进制
+  if (/^[a-f0-9]{8,}$/i.test(name)) return true;
+  // 拼音：全小写字母+空格（无大写），无中文
+  if (/^[a-z\s]+$/.test(name) && /\s/.test(name) && name.length > 4) return true;
+  return false;
 }
 
 // ============================================================

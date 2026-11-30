@@ -39,7 +39,9 @@ Tools:
 | `list_collections` | list collections and counts (`detail:true` for entries) |
 | `add_swf_to_collection` | import files/directories straight into a collection, dedupe by sha256 |
 | `search_archive` | search flash.zczc.cz by keyword, returns archive IDs and titles |
-| `import_from_url` | give a URL or archive ID: resolve title + hash, download, add to collection |
+| `search_oldswf` | search oldswf.com by keyword, returns game IDs and Chinese titles |
+| `search_archive_dot_org` | search Internet Archive by keyword, returns identifiers and titles |
+| `import_from_url` | give a link: auto-detects source (czc / oldswf / Archive.org), resolves title, downloads, adds to collection |
 | `get_config` / `set_config` | read/write appearance config (`ui.columns=3` or a preset) |
 | `rename_game` | rename an entry |
 | `export_collection` | copy SWFs and write manifest.json |
@@ -51,7 +53,11 @@ Errors come back as `{"ok":false,"code":"...","error":"..."}`; branch on `code`,
 ```bash
 node cli/flashlite-cli.mjs collections
 node cli/flashlite-cli.mjs search "MV" --limit 5
+node cli/flashlite-cli.mjs search-oldswf "gold miner" --limit 5
+node cli/flashlite-cli.mjs search-archive "gold miner" --limit 5
 node cli/flashlite-cli.mjs from-url https://flash.zczc.cz/flash/07N2-2XX1-KZSD --collection "Music MV"
+node cli/flashlite-cli.mjs from-url https://oldswf.com/game/2 --collection "Classic Games"
+node cli/flashlite-cli.mjs from-url https://archive.org/details/snowy04 --collection "Classic Games"
 node cli/flashlite-cli.mjs add D:\swf --collection "My Games"
 node cli/flashlite-cli.mjs download <sha256> --collection "My Games" --name "Title"
 node cli/flashlite-cli.mjs rename <sha256> --name "Title"
@@ -83,6 +89,24 @@ Only `app-config.json`. Never rewrite code under `frontend/`.
 ```
 
 Out-of-range values fall back with a warning. The in-app Appearance panel has the same controls plus a reset.
+
+## Resource stations and naming
+
+The app ships with 6 resource station links (the `resources` array in `app-config.json`):
+
+| Station | CLI download | Auto-name |
+|---|---|---|
+| Flash Archive (czc) | yes (by hash or archive ID) | yes (detail page title) |
+| oldswf | yes (by game ID) | yes (page title with Chinese name) |
+| Internet Archive | yes (by identifier) | yes (API returns title) |
+| swfchan | link only | no |
+| Flashpoint | link only | no (API unavailable) |
+| Newgrounds | link only | no |
+
+**Naming flow**:
+1. Prefer `from-url` / `import_from_url` (archive links) — auto-extracts the title, name is accurate
+2. After `download <SHA>` or `add <local file>`, output includes `nameHint` — if the name looks like a hash or pinyin, it suggests using `rename` to fix it
+3. SWF files have no embedded title metadata; names cannot be extracted from the file itself
 
 ## Rules
 

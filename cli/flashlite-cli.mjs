@@ -21,12 +21,19 @@ const HELP = `FlashLite CLI ${VERSION}
   flashlite-cli download <sha256> --collection <合集> [--name <显示名>]
       按哈希从存档站下载，校验 SHA256 后追加到合集。
 
-  flashlite-cli from-url <馆藏链接或编号> --collection <合集> [--name <显示名>]
-      从 flash.zczc.cz 条目页解析标题与哈希，下载并追加到合集。
+  flashlite-cli from-url <链接> --collection <合集> [--name <显示名>]
+      从存档站链接下载：自动识别来源（Flash保存计划 / oldswf / Internet Archive），
+      解析标题并下载 SWF，自动取名。
       这是“用户丢一个链接，agent 直接入库”的入口。
 
   flashlite-cli search <关键词> [--limit 10]
-      检索存档站，返回 id / 标题 / 链接，供 agent 挑选。
+      检索 Flash保存计划，返回 id / 标题 / 链接。
+
+  flashlite-cli search-oldswf <关键词> [--limit 10]
+      检索 oldswf.com，返回编号 / 中文标题 / 链接。
+
+  flashlite-cli search-archive <关键词> [--limit 10]
+      检索 Internet Archive，返回 identifier / 标题 / 链接。
 
   flashlite-cli rename <sha256或文件名> --name <新名称> [--collection <合集>]
       修改条目显示名。
@@ -163,7 +170,7 @@ async function main() {
       added: results.filter((r) => r.added).length,
       skipped: results.filter((r) => !r.added).length,
       total: col.games.length,
-      items: results,
+      items: results.map((r) => ({ ...r, nameHint: lib.nameNeedsReview(r.name) ? '名称可能是哈希或拼音，建议用 rename 补上真名' : null })),
       library: lib.libraryPath(dataDir),
     }));
     return;
@@ -172,19 +179,35 @@ async function main() {
   if (command === 'download' || command === 'from-url') {
     const target = positional[1];
     if (!target) throw new Error(`用法: ${command} <${command === 'download' ? 'sha256' : '链接或编号'}> --collection <合集>`);
-    let sha = target;
     let name = flags.name || '';
+    let game;
+
     if (command === 'from-url') {
-      const item = await lib.resolveArchiveItem(target);
-      sha = item.sha256;
-      name = name || item.title;
+      // 自动识别来源
+      if (/oldswf\.com\/game\/\d+/.test(target) || /^\d+$/.test(target)) {
+        const item = await lib.resolveOldswfItem(target);
+        name = name || item.title;
+        game = await lib.downloadFromOldswf(item.id, { dataDir, name });
+      } else if (/archive\.org\/details\//.test(target)) {
+        const m = /\/details\/([a-zA-Z0-9_-]+)/.exec(target);
+        const identifier = m ? m[1] : target;
+        const item = await lib.resolveArchiveDotOrg(identifier);
+        name = name || item.title;
+        game = await lib.downloadFromArchiveDotOrg(identifier, { dataDir, name });
+      } else {
+        const item = await lib.resolveArchiveItem(target);
+        name = name || item.title;
+        game = await lib.downloadSwf(item.sha256, { dataDir, name });
+      }
+    } else {
+      game = await lib.downloadSwf(target, { dataDir, name });
     }
-    const game = await lib.downloadSwf(sha, { dataDir, name });
     const library = await lib.readLibrary(dataDir);
     const { added } = lib.addGameToCollection(library, collection, game);
     await lib.writeLibrary(library, dataDir);
     const col = lib.findCollection(library, collection);
-    out(ok({ collection: col.name, game, added, total: col.games.length }));
+    const nameHint = lib.nameNeedsReview(game.name) ? '名称可能是哈希或拼音，建议用 rename 补上真名' : null;
+    out(ok({ collection: col.name, game, added, total: col.games.length, nameHint }));
     return;
   }
 
@@ -193,6 +216,22 @@ async function main() {
     if (!keyword) throw new Error('用法: search <关键词> [--limit 10]');
     const limit = flags.limit ? Number(flags.limit) : 10;
     out(await lib.searchArchive(keyword, { limit }));
+    return;
+  }
+
+  if (command === 'search-oldswf') {
+    const keyword = positional.slice(1).join(' ').trim();
+    if (!keyword) throw new Error('用法: search-oldswf <关键词> [--limit 10]');
+    const limit = flags.limit ? Number(flags.limit) : 10;
+    out(await lib.searchOldswf(keyword, { limit }));
+    return;
+  }
+
+  if (command === 'search-archive') {
+    const keyword = positional.slice(1).join(' ').trim();
+    if (!keyword) throw new Error('用法: search-archive <关键词> [--limit 10]');
+    const limit = flags.limit ? Number(flags.limit) : 10;
+    out(await lib.searchArchiveDotOrg(keyword, { limit }));
     return;
   }
 
