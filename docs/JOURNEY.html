@@ -5,101 +5,364 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FlashLite 开发纪实：从妹妹的一句话到 2.0 收口</title>
 <style>
-  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; max-width: 760px; margin: 0 auto; padding: 40px 24px; color: #24292f; line-height: 1.8; background: #fff; }
-  h1 { font-size: 26px; border-bottom: 2px solid #d0d7de; padding-bottom: 12px; }
-  h2 { font-size: 20px; margin-top: 40px; border-left: 4px solid #6c5ce7; padding-left: 10px; }
-  h3 { font-size: 16px; color: #57606a; margin-top: 28px; }
-  .meta { color: #6e7781; font-size: 14px; margin-bottom: 24px; }
-  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
-  th, td { border: 1px solid #d0d7de; padding: 6px 10px; text-align: left; }
-  th { background: #f6f8fa; }
-  code { background: #f6f8fa; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
-  .lesson { background: #fff8c5; border-left: 4px solid #d4a72c; padding: 10px 16px; margin: 16px 0; }
-  .plain { color: #57606a; }
+:root{
+  --paper:#f7f1e3; --paper2:#efe6d3; --panel:rgba(255,252,244,.78);
+  --ink:#2b2620; --ink2:#54493a; --ink3:#8a7d68;
+  --red:#c2502a; --bd:rgba(60,50,35,.18); --bd2:rgba(60,50,35,.34);
+  --kai:"Kaiti SC","STKaiti","KaiTi","楷体",serif;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",SimSun,serif;
+  --mono:"Cascadia Code",Consolas,"Courier New",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--serif);color:#3e382e;font-size:17px;line-height:1.9;background:var(--paper)}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.4;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.66 0 0 0 0 0.6 0 0 0 0 0.48 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* 阅读进度 */
+#prog{position:fixed;top:0;left:0;height:2px;width:0;background:rgba(43,38,32,.7);z-index:100}
+
+/* 章节圆点 */
+#rail{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:90;display:flex;flex-direction:column;gap:9px;align-items:center}
+#rail a{width:8px;height:8px;border-radius:50%;background:rgba(60,50,35,.22);transition:.3s;display:block}
+#rail a.on{background:var(--red);transform:scale(1.4);box-shadow:0 0 0 3px rgba(194,80,42,.15)}
+#rail a:hover{background:var(--ink)}
+@media(max-width:960px){#rail{display:none}}
+@media(max-width:1200px){.escort{display:none}}
+
+/* 卷首：纯标题块 */
+.hero{position:relative;z-index:1;min-height:52vh;display:flex;align-items:center;justify-content:center;
+  background:var(--paper)}
+.hero-inner{text-align:center;padding:60px 26px;max-width:860px;position:relative;z-index:3}
+.kick{font-family:var(--serif);font-size:14px;letter-spacing:.42em;color:var(--ink2);margin-bottom:26px;text-shadow:0 1px 10px rgba(247,241,227,.9)}
+h1{font-family:var(--serif);font-size:clamp(32px,6vw,54px);color:var(--ink);font-weight:600;line-height:1.3;
+  letter-spacing:.03em;text-shadow:0 1px 18px rgba(247,241,227,.85),0 2px 34px rgba(43,38,32,.35)}
+h1 small{display:block;font-size:clamp(15px,2.4vw,19px);font-weight:400;color:var(--ink2);margin-top:14px;letter-spacing:.06em;text-shadow:0 1px 10px rgba(247,241,227,.9)}
+.sub{font-size:15px;color:var(--ink2);margin-top:10px;text-shadow:0 1px 10px rgba(247,241,227,.9)}
+.stats{display:flex;gap:26px;flex-wrap:wrap;justify-content:center;margin-top:40px}
+.stats .st{text-align:center}
+.st .v{font-family:var(--serif);font-size:26px;color:var(--ink);font-weight:600;text-shadow:0 1px 10px rgba(247,241,227,.9)}
+.st .k{font-size:11.5px;color:var(--ink3);letter-spacing:.15em;margin-top:2px;text-shadow:0 1px 8px rgba(247,241,227,.9)}
+.note{margin-top:36px;font-size:13px;color:var(--ink2);text-shadow:0 1px 8px rgba(247,241,227,.9)}
+
+/* 主体 */
+main{position:relative;z-index:1;max-width:820px;margin:0 auto;padding:0 26px 80px}
+section{padding-top:64px}
+.vscroll{margin:0 -26px 30px;overflow:hidden}
+.vscroll img{width:100%;display:block;height:clamp(150px,26vw,300px);object-fit:cover}
+.vscroll::after{content:"";display:block;height:44px;margin-top:-44px;
+  background:linear-gradient(180deg,rgba(247,241,227,0),var(--paper))}
+.chap{font-family:var(--serif);font-size:14px;letter-spacing:.35em;color:var(--red);margin-bottom:10px}
+h2{font-family:var(--serif);font-size:clamp(25px,3.6vw,33px);color:var(--ink);font-weight:600;
+  line-height:1.4;margin-bottom:14px}
+h2 small{display:block;font-size:13.5px;color:var(--ink3);font-weight:400;margin-top:8px;letter-spacing:.08em}
+p{margin:14px 0}
+p.lead{font-family:var(--serif);font-size:17px;color:var(--ink)}
+strong{color:var(--ink)}
+em{color:var(--red);font-style:normal}
+a{color:var(--red)}
+
+.rv{opacity:0;transform:translateY(24px);transition:opacity .85s ease,transform .85s cubic-bezier(.2,.75,.2,1)}
+.rv.in{opacity:1;transform:none}
+
+/* 小结块 */
+.sum{margin:22px 0;padding:14px 20px;border-left:3px solid rgba(194,80,42,.55);
+  background:linear-gradient(100deg,rgba(194,80,42,.05),rgba(194,80,42,0) 70%);font-size:14.5px}
+
+/* 坑 */
+.pit{display:flex;gap:14px;margin:12px 0;padding:14px 18px;background:var(--panel);
+  border:1px solid var(--bd);border-radius:10px}
+.pit .n{font-family:var(--serif);color:var(--paper);background:var(--ink);border-radius:50%;
+  width:30px;height:30px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:2px}
+.pit .t{font-family:var(--serif);font-size:15.5px;color:var(--ink);font-weight:600}
+.pit p{font-size:13.5px;margin:5px 0}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;display:block;overflow-x:auto}
+th{font-family:var(--serif);font-weight:600;text-align:left;color:var(--ink);
+  border-bottom:1.5px solid var(--bd2);padding:9px 12px;font-size:13px}
+td{border-bottom:1px solid var(--bd);padding:9px 12px;color:var(--ink2);vertical-align:top;line-height:1.7}
+td b{color:var(--ink)}
+
+/* 尾声 */
+.once{font-family:var(--kai);font-size:17px;line-height:2.05;color:#332e26;margin:15px 0;
+  padding:8px 6px 8px 18px;border-left:2px solid rgba(194,80,42,.35);
+  background:linear-gradient(95deg,rgba(194,80,42,.04),transparent 60%)}
+.once b{color:var(--red)}
+.doit{margin:36px 0 10px;display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.doit .txt{font-family:var(--serif);font-size:clamp(28px,5.2vw,42px);color:var(--ink);font-weight:600;letter-spacing:.04em}
+.endseal{margin:40px 0 12px;display:flex;justify-content:center}
+.seal{width:78px;height:78px;background:var(--red);border-radius:10px;display:flex;align-items:center;
+  justify-content:center;transform:rotate(-3deg);position:relative;flex-shrink:0;
+  box-shadow:0 8px 20px rgba(150,60,30,.28)}
+.seal::before{content:"";position:absolute;inset:5px;border:2px solid rgba(247,241,227,.5);border-radius:5px}
+.seal span{font-family:var(--kai);font-size:26px;color:#f7f1e3;letter-spacing:.02em;white-space:nowrap}
+.end-note{font-size:12.5px;color:var(--ink3);margin-top:20px}
+
+h3{font-family:var(--serif);font-size:19px;color:var(--ink);font-weight:600;
+  margin:30px 0 6px;letter-spacing:.02em;line-height:1.5}
+h3::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:rgba(194,80,42,.6);margin-right:10px;vertical-align:middle}
+aside.box{margin:20px 0;padding:14px 18px;border:1px dashed var(--bd2);border-radius:10px;
+  background:linear-gradient(100deg,rgba(43,38,32,.05),rgba(43,38,32,0) 72%);
+  font-size:14px;color:var(--ink2);line-height:1.9}
+aside.box .lb{font-family:var(--serif);font-size:11.5px;letter-spacing:.22em;color:var(--red);
+  display:block;margin-bottom:6px}
+ul,ol{margin:14px 0 14px 24px}
+li{margin:7px 0}
+p.note{font-size:13px;color:var(--ink3);line-height:1.85;margin:14px 0}
+
+/* ===== 动效层：贴边物象（随阅读进度移动）+ 各自小动作 ===== */
+.hero{overflow:hidden}
+.hero-inner{position:relative;z-index:3}
+section[id]{position:relative}
+
+.escort{position:fixed;bottom:0;left:2.4vw;z-index:0;pointer-events:none;
+  mix-blend-mode:multiply;opacity:0;will-change:transform}
+.escort .inner{display:block;transform-origin:50% 72%}
+.escort img{display:block;width:100%}
+.ef-cart{width:104px}
+.ef-cart img{animation:cartBob 5.2s ease-in-out infinite}
+@keyframes cartBob{from{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-5px) rotate(.6deg)}to{transform:translateY(0) rotate(-1.2deg)}}
+.ef-fish{width:128px;left:auto;right:2.4vw}
+.ef-fish img{transform-origin:22% 50%;animation:flexBody 3.9s ease-in-out infinite}
+@keyframes flexBody{0%,100%{transform:rotate(-2.6deg) scaleX(1) scaleY(1)}
+  26%{transform:rotate(.9deg) scaleX(.976) scaleY(1.03)}
+  54%{transform:rotate(2.4deg) scaleX(1.014) scaleY(.984)}
+  78%{transform:rotate(-.8deg) scaleX(.992) scaleY(1.008)}}
+.ef-coin{width:74px}
+.ef-coin img{transform-origin:50% 50%;animation:coinSpin 2.6s ease-in-out infinite}
+@keyframes coinSpin{0%,100%{transform:rotateY(0deg) translateY(0)}50%{transform:rotateY(180deg) translateY(-6px)}}
+.ef-star{width:64px;left:auto;right:4.2vw}
+.ef-star img{transform-origin:50% 50%;animation:starTwinkle 2.2s ease-in-out infinite}
+@keyframes starTwinkle{0%,100%{transform:scale(1) rotate(0deg);opacity:.85}50%{transform:scale(1.18) rotate(20deg);opacity:1}}
+.ef-blob{width:88px;left:2.4vw}
+.ef-blob img{transform-origin:50% 80%;animation:blobSquash 3.1s ease-in-out infinite}
+@keyframes blobSquash{0%,100%{transform:scale(1,1)}50%{transform:scale(1.08,.9)}}
+
+@media(prefers-reduced-motion:reduce){
+  .rv{transition:none;opacity:1;transform:none}
+  html{scroll-behavior:auto}
+  .escort{display:none}
+}
+
+/* 编辑模式开关 */
+#editBtn{position:fixed;left:18px;bottom:18px;z-index:120;font-family:var(--serif);
+  font-size:13px;padding:8px 16px;border-radius:999px;border:1px solid var(--bd2);
+  background:var(--panel);color:var(--ink2);cursor:pointer;letter-spacing:.12em;
+  box-shadow:0 2px 10px rgba(43,38,32,.12);transition:.25s}
+#editBtn:hover{color:var(--ink)}
+body.editing #editBtn{background:var(--red);color:#f7f1e3;border-color:var(--red)}
+body.editing main,body.editing .hero-inner{outline:1px dashed rgba(194,80,42,.45);outline-offset:8px}
+body.editing p,body.editing h2,body.editing h3,body.editing li,body.editing td,body.editing th,
+body.editing .sum,body.editing .pit,body.editing aside.box,body.editing .once{cursor:text}
+.ed-hint{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:120;
+  font-size:12.5px;color:var(--ink2);background:var(--panel);border:1px solid var(--bd);
+  border-radius:999px;padding:6px 16px;display:none}
+body.editing .ed-hint{display:block}
 </style>
 </head>
 <body>
 
-<h1>FlashLite 开发纪实：从妹妹的一句话到 2.0 收口</h1>
-<p class="meta">starrycyq · 2026年4月 ~ 2026年12月 · 开源地址 starrycyq/flashlite</p>
+<nav id="rail" aria-label="章节导航"></nav>
+<div id="prog"></div>
+<button id="editBtn" title="点击进入/退出编辑模式，可直接修改正文">编辑模式</button>
+<div class="ed-hint">正文可直接编辑；改完告诉 AI，它会覆盖并同步 Markdown。</div>
 
-<p>这是 FlashLite 的开发纪实。它不是产品说明书，而是一份记录：这个软件是在什么情况下、为什么开始做的，中间遇到了什么问题、怎么解决的，哪些方案最后妥协掉了。我写它的目的和 mandelbrot 的纪实一样，是想给同样在自学编程、琢磨怎么用 AI 做事的人提供一些真实的思路——不是教程，是过程。</p>
-
-<h2>一、起因：妹妹的一句话</h2>
-
-<p>2026年4月，我正在全职用 AI 学编程。当时状态是：开始熟悉各种 CLI 工具，能做出一些可以看的 demo，但还在熟悉编程语言特性、还在熟悉软件开发流程，"成品"对我来说还是个模糊的概念。投入学习没有收入，这个阶段妹妹给了我很大的支持。</p>
-
-<p>某一天她突然问我："哥，你以前玩过泡泡堂吗？"然后问我有没有玩过奥比岛。就这一句话，我想让她也能看到哥哥的进度，马上就开始搭这个项目——做一个本地的 Flash 游戏与动画合集管理器。</p>
-
-<h2>二、起步：找游戏，顺便补上了 Flash 的一课</h2>
-
-<p>第一步是和 AI 交流：奥比岛这种游戏现在在哪里能找到。这个过程中我慢慢了解 Flash 的历史，也顺便解决了一个自己当年很烦的疑惑——为什么很多网页打开时总是提示"请安装 Flash 播放器插件"。</p>
-
-<p>后来了解到，其实是浏览器的发展无法容忍 Flash 的 bug 太多，最终 Flash 停在了历史中。那个时候我还诽腹过：这些大厂真欺负人。当然这是很不正确的想法，只是那个时候对互联网技术发展了解得太少，不理解在互联网世界里 bug 会带来多大的问题。后来踩了 FlashLite 里那些坑（WebGL 缓冲、平台兼容性……）才真正体会到：一个软件要面对的是无数种机器和浏览器，bug 不是"一点瑕疵"，是每天真实的用户投诉。</p>
-
-<p>然后找到了 Ruffle——一个用 WebAssembly 重写的 Flash 模拟器。Flash 死了，但内容还能被抢救。</p>
-
-<h2>三、那个年代的回望</h2>
-
-<p>开始浏览各个 Flash 存档站的时候，我猛然发现，当年互联网的人才真多。那种欣欣向荣的岁月，画面远不如现在精致，可是内容非常好，能看进去。这其实也说明了一件事：对很多人而言，内容可能真的比画面精致感重要。现在技术迭代可以做出更好的画面了，可也正因为技术发展得太厉害，连内容都开始自动化的时候，总感觉差点什么——可能就像改 bug，只有亲手去做了，才会想到一个又一个点子、一个又一个情况。</p>
-
-<p>再仔细了解之后发现，很多工作室已经消亡，很多资产都消散在互联网中了。这也是我后来坚持"只收录用户自己的内容、不分发任何 SWF"这条红线的原因之一：那些内容本身就是孤本。</p>
-
-<h2>四、第一个 demo 和 1.0</h2>
-
-<p>demo 做出来以后，妹妹很高兴，还认真地重温了奥比岛。那一刻我在想：做一个只满足自己身边人需求的软件，可能也是 AI 时代一个很好的方向。它也许不会挣很多钱，可是它能解决问题——这就是 AI 的价值。</p>
-
-<p>妹妹告诉我，小红书上有人专门玩这种复古游戏。我想这或许也是某方面的需求，于是暂时搁置了一段时间。后来我想给老婆展示的时候，才把 1.0 版本收口了：和老婆一起玩黄金矿工、疯狂歌迷，其实也是挺好的。</p>
-
-<p>当时我觉得 1.0 已经挺好了，也挺稳定。但当目标从"身边人用"变成"更多的人能稳定用"的时候，问题就出现了——于是有了后来提的各种需求、踩的各种坑、以及妥协的方案。</p>
-
-<h2>五、2.0 的主线：agent 友好</h2>
-
-<p>2.0 最大的改动其实是 agent 友好。这来自我前面的想法：AI 帮助人做一个工具来帮你完成某种需求，那么 AI 使用工具帮你完成某种需求，也是一个价值点。</p>
-
-<p>具体落成三件事：</p>
-<table>
-<tr><th>能力</th><th>说明</th></tr>
-<tr><td>共享资料库</td><td>GUI 与 CLI 读写同一份 collections.json，AI 改数据不碰代码</td></tr>
-<tr><td>配置化外观</td><td>agent 只改 app-config.json，不改前端代码</td></tr>
-<tr><td>直入合集命令</td><td>download / from-url / add 一条命令完成"找到→下载→建条目→进合集"</td></tr>
-</table>
-<p>加上后来补的资源站直下（Flash保存计划 / oldswf / Internet Archive 按编号或哈希直接下载、自动取名、顺手抓封面），AI 拿到一个链接就能把游戏放进用户的合集——这是"AI 使用工具完成需求"这个价值点的落地。</p>
-
-<h2>六、踩过的坑（如实记录）</h2>
-
-<h3>1. 一次提交删掉了整个应用的导航</h3>
-<p>缩略图功能迭代时，一个提交误删了 navigateTo、renderCollections 等核心函数。应用一启动就 ReferenceError，看起来像"死循环"，实际是页面根本没渲染出来。教训：改前端大区块前，先 diff 确认删的是什么；提交前跑一遍启动冒烟。</p>
-
-<h3>2. WebView2 + Ruffle：canvas 像素读不出来</h3>
-<p>想让应用"玩过即抓帧"生成封面，实测发现：CDP 截屏证明游戏画面在播，但 drawImage 读播放器 canvas 永远是黑。preserveDrawingBuffer、重载、轮询全试过，多次复测无效——这是平台的硬限制。最后砍掉应用内抓帧，封面回归"下载端自动取封面"单路径。不能 ship 一个点了没反应的按钮，代码里也不留死逻辑。</p>
-
-<h3>3. 批量生成缩略图会崩</h3>
-<p>早期版本在渲染卡片时自动批量创建 Ruffle 实例，会耗尽 WebView2 的 WebGL 上下文（约16个）与 WASM 内存，进程级崩溃。教训：模拟器类内容绝不批量实例化，宁可不要自动化。</p>
-
-<h3>4. 名字：编错的中文名</h3>
-<p>把拼音条目直译成"阿狸××"，后来查证资源站根本没有这些条目——是我编的。教训：不确定的名字保留原名，查证后再改。还有一条"永远都是好友"，源文件在 oldswf 上早已下架，当年导入抓到的是 404 网页存成了 .swf——应用报"损坏"是准确的。</p>
-
-<h3>5. 工程细节</h3>
-<p>Cargo.lock 版本没同步，CI 的 --locked 直接拒；dist 里的安装包误入库一次；发布页旧版本堆积，最后统一收口成单个 v2.0.0。这些都是小事，但每一步都值得在 CI 里挡住。</p>
-
-<h2>七、妥协的方案</h2>
-<ul>
-<li><b>封面只来自下载端</b>：三个资源站下载时自动抓封面，已有封面永不覆盖；应用内抓帧做不到，如实放弃。</li>
-<li><b>SWF 不入库</b>：内容版权归原作者，仓库与安装包都是空壳，用户自备或下载。</li>
-<li><b>FlashPlayer.exe 不分发</b>：Adobe 停止维护的专有软件，只检测用户自备。</li>
-<li><b>swfchan / Flashpoint / Newgrounds 仅作浏览链接</b>：结构不稳或无接口，不做自动下载。</li>
-</ul>
-
-<h2>八、收口</h2>
-<p>2026年12月，2.0 收口：发布页清成单个 v2.0.0（Latest），安装包附上，代码与 tag 对齐；本地构建缓存清理干净；91 条库存条目全部中文名（obi 系列 9 条查不到真名，保留原名）。</p>
-
-<div class="lesson">
-<b>为什么写这篇纪实</b><br>
-每个项目我都想留一份这样的记录。我都是在什么情况下、用 AI 做了什么、中间怎么想的。它不是教程——教程讲"应该怎么做"，纪实讲"实际上发生了什么"。对正在自学编程的人来说，后者可能更有用：原来成品交付以前要经历这么多模糊、返工和妥协，原来 AI 协作不是"一句话出成品"，而是"一句话开始，然后一轮一轮地把它磨出来"。
+<div class="hero">
+  <div class="hero-inner">
+    <div class="kick">开 发 纪 实</div>
+    <h1>FlashLite 开发纪实<small>从妹妹的一句话到 2.0 收口（2026.04 – 2026.12）</small></h1>
+    <p class="sub">一个零基础学习者的本地 Flash 游戏合集管理器记录</p>
+    <div class="stats">
+      <div class="st"><div class="v">5</div><div class="k">合集</div></div>
+      <div class="st"><div class="v">91</div><div class="k">条目</div></div>
+      <div class="st"><div class="v">6</div><div class="k">资源站</div></div>
+      <div class="st"><div class="v">3</div><div class="k">直下站</div></div>
+    </div>
+    <p class="note">开源地址：github.com/starrycyq/flashlite · 纪实不是教程，是过程</p>
+  </div>
 </div>
 
-<p class="plain">> AI生成</p>
+<main>
+
+<section id="s1">
+  <div class="chap">壹</div>
+  <h2 class="rv in">一、起因：妹妹的一句话</h2>
+  <p>故事要从 2026 年 4 月说起。那阵子我全职用 AI 学编程，CLI 工具玩得越来越熟，demo 也陆续能拿得出手了——但离"交付一个成品"还有距离：语言的特性、软件开发的流程，都还在摸索。钱暂时没有，可家里的支持一直都在，其中出力最大的是妹妹。</p>
+  <p>某天她冷不丁冒出一句："哥，泡泡堂你以前玩过吧？奥比岛呢？"就这么两句话，我心里咯噔一下：得让她真真切切看到哥哥在做什么。于是 FlashLite 就这样立项了——一个本地的 Flash 游戏与动画合集管理器。</p>
+</section>
+
+<section id="s2">
+  <div class="chap">贰</div>
+  <h2 class="rv in">二、起步：找游戏，顺便补了一课 Flash 历史</h2>
+  <figure class="vscroll rv in"><img src="images/sec-01.jpg" alt="像素小镇"></figure>
+  <p>开工第一件事，是拉着 AI 一起琢磨：奥比岛这类游戏，如今去哪儿找？国内能想到的是 4399、7k7k 那批 Flash 游戏站，国外则有 Newgrounds、Miniclip 这一脉。顺着这些站一站一站往下摸，才发现 Flash 这条线远比想象中深。它不只是"一种网页技术"，而是很多人放学后的整个青春。</p>
+  <p>先把 Flash 是什么讲清楚。它是 Macromedia（后来被 Adobe 收购）1996 年推出的网页插件：矢量动画加一门脚本语言 ActionScript，让"会动的网页"第一次成为可能。浏览器里装上它，网页就能放动画、放游戏、放交互——这在当年是黑科技。</p>
+  <p>它最辉煌的年代，就是 Flash 游戏的黄金期。中国的 4399、7k7k，外国的 Newgrounds、Miniclip，一整代人放学后的时间都泡在里面。FlashLite 里那些"黄金矿工""森林冰火人""魔塔"，就是那个年代的产品。</p>
+  <p>可它有一个绕不开的命门：<strong>安全</strong>。Flash 漏洞常年霸榜各类安全报告，浏览器隔三差五就得打补丁，用户隔三差五就得升级——它成了互联网上最大的攻击入口之一。2010 年，苹果公开拒绝 Flash 进入 iPhone；HTML5 趁势而起；Adobe 在 2017 年宣布停止更新，2020 年底浏览器默认禁用它。插件模型的终局其实早就写好了：封闭、难治理、漏洞修补跟不上攻击速度，浏览器需要的是开放标准。</p>
+  <p>所以当年那些"请安装 Flash 插件"的弹窗，不是大厂刁难人，是浏览器在跟一个安全欠账太重的旧时代做切割。这层误会，我也是做了 FlashLite 之后才真正想通的。</p>
+  <p>泡在存档站里的那些天，我还有个很深的感触：那个年代画面谈不上精致，内容却扎实耐看，坐得住。反倒是现在，技术强到连内容都能自动生成的时候，总觉得少了点什么——大概就像改 bug，不亲手做一遍，永远想不到下一秒会冒出什么情况。</p>
+  <aside class="box rv in"><span class="lb">技术普及 · 为什么内容没跟着死</span>Flash 停更了，但 SWF 文件还在。Ruffle 是一个用 WebAssembly 重写的 Flash 模拟器：专门为 Flash 重做了一台"虚拟机"，让老游戏在现代浏览器里就能玩。WebAssembly 是一种让浏览器直接运行编译型程序的技术——以前浏览器只能跑 JavaScript，WebAssembly 让 C、Rust 编译出来的程序也能在浏览器里跑，速度接近原生。Ruffle 就是用 Rust 写的，编译成 WebAssembly 塞进浏览器里。Flash 的壳死了，内容被 Web 平台接住了。这也是 FlashLite 能存在的前提。</aside>
+</section>
+
+<section id="s3">
+  <div class="chap">叁</div>
+  <h2 class="rv in">三、demo 与 1.0，以及为什么选 Tauri</h2>
+  <figure class="vscroll rv in"><img src="images/sec-02.jpg" alt="游戏机桌面"></figure>
+  <p>demo 出来那天，妹妹玩得很高兴，认真地把奥比岛又重温了一遍。那一刻我冒出一个念头：做一个只服务身边人的软件，或许也是 AI 时代的一条路。它赚不了什么钱，但它能解决问题。</p>
+  <p>妹妹又说，小红书上有一批人专门玩复古游戏。我想了想，觉得这是需求，但没急着做——当时觉得 1.0 已经够了，它已经是个产品了，不如转头继续学、继续试手做新的应用。现在回头看，这个想法确实有点肤浅。等真正想给老婆展示的那天，1.0 才正式收口——那天下午我和她坐在一起玩黄金矿工、疯狂歌迷，一直玩到窗外天黑。身边人真的坐下来玩了，这个软件才算落了地。1.0 在我眼里已经够好、也够稳了，可"身边人稳定地用"和"更多的人稳定地用"，根本不是一回事。后者一开口，才有了后面那些需求、那些坑、以及不得不做的妥协。</p>
+  <p>1.0 在我眼里已经够好、也够稳了。可"身边人稳定地用"和"更多的人稳定地用"，根本不是一回事。后者一开口，才有了后面那些需求、那些坑、以及不得不做的妥协。</p>
+  <aside class="box rv in"><span class="lb">技术普及 · 为什么用 Tauri</span>做个 Windows 桌面应用，当时摆在面前的路有三条：Electron（把整个浏览器内核打包进去，安装包上百兆）、Qt（工程量太大）、Tauri（复用系统自带的浏览器内核，安装包约 20MB）。选 Tauri 的深层理由很讽刺也很合理：<strong>杀死 Flash 的是浏览器，但赢下桌面端的恰恰也是浏览器</strong>——系统浏览器让"Web 技术做跨平台"成了性价比最高的方案。顺带一提，跨平台并不等于"一套代码到处跑"：Windows 用 WebView2、macOS 用 WKWebView、Linux 用 WebKitGTK，三个内核有差异，好在这一版只面向 Windows。Flash 的内容最后也跑在 Web 平台里（Ruffle），闭环了。</aside>
+</section>
+
+<section id="s4">
+  <div class="chap">肆</div>
+  <h2 class="rv in">四、2.0 的主线：agent 友好</h2>
+  <figure class="vscroll rv in"><img src="images/sec-03.jpg" alt="像素森林"></figure>
+  <p>2.0 真正的主题不是功能堆料，而是 agent 友好。用大白话说：以前是我教 AI 写代码，2.0 想反过来——让 AI 直接用这个软件帮我办事。这来自一个很朴素的推演：AI 帮人做一个工具来满足需求，那么让 AI 反过来用这个工具去满足需求，同样有价值。</p>
+  <p>落到实现上，是三件事：</p>
+  <table>
+    <tr><th>能力</th><th>说明</th></tr>
+    <tr><td>共享资料库</td><td>图形界面（GUI）与命令行（CLI）读写同一份数据文件，AI 改数据不必碰代码</td></tr>
+    <tr><td>配置化外观</td><td>agent 只改配置文件 app-config.json，前端代码零改动</td></tr>
+    <tr><td>直入合集命令</td><td>download / from-url / add 一条命令跑通"找到→下载→建条目→进合集"</td></tr>
+  </table>
+  <p>拆开讲，"agent 友好"到底指什么：工具要能被 AI 稳定使用，就得有<strong>机器可读、单点可写</strong>的接口。共享资料库让界面和命令行指向同一份 JSON，AI 改数据就像人改数据一样自然；配置化外观让 AI 调界面不必动代码；CLI 命令则是给 AI 的接口——一条命令完成"找到→下载→建条目→进合集"，AI 拿到一个链接就能把游戏放进用户的合集。</p>
+  <p>举个真实的使用流：用户对 AI 说"把 oldswf 上那个阿狸不遇下到我的合集"，AI 用 CLI 检索、下载、自动取名、顺手抓封面、写进 collections.json——全程没碰一行代码。上面那个推演，算是落了地。</p>
+</section>
+
+<section id="s5">
+  <div class="chap">伍</div>
+  <h2 class="rv in">五、踩过的坑</h2>
+  <figure class="vscroll rv in"><img src="images/sec-04.jpg" alt="像素海滩"></figure>
+  <div class="pit rv in"><span class="n">1</span><div><div class="t">一次提交删掉了整个应用的导航</div><p>缩略图功能迭代时，一个提交把 navigateTo、renderCollections 这些核心函数连带删掉了。应用一启动就 ReferenceError，控制台直接报红，从外面看像白屏卡死，其实是脚本在导航函数那一行就中断了，页面压根没渲染。教训：动前端大区块前先 diff 一遍，提交前跑一次启动冒烟——报错了先看控制台。</p></div></div>
+  <div class="pit rv in"><span class="n">2</span><div><div class="t">WebView2 + Ruffle：canvas 像素读不出来</div><p>想让应用"玩过即抓帧"生成封面，实测撞墙：CDP（Chrome 调试协议）截屏能证明游戏画面在播，可 drawImage（canvas API，把一个画布画到另一个画布）读播放器画布永远是黑的。preserveDrawingBuffer（WebGL 的"保留绘制缓冲"开关）、重载、轮询轮着试，多次复测无效——最可能是 Ruffle 用了 WebGL 后端而非 2D 画布，在 WebView2 下读 WebGL 画布拿不到像素。两种可能都没排除，但应用内抓帧这条路先砍了。死按钮不上线，代码里也不留死逻辑。</p></div></div>
+  <div class="pit rv in"><span class="n">3</span><div><div class="t">批量生成缩略图会崩</div><p>早期版本在渲染卡片时自动批量创建 Ruffle 实例，直接耗尽 WebView2 的 WebGL 上下文（约 16 个）与 WebAssembly 内存，进程级崩溃。教训：模拟器类内容绝不批量实例化，自动化可以不要，崩不能崩。</p></div></div>
+  <div class="pit rv in"><span class="n">4</span><div><div class="t">名字：编错的中文名</div><p>把拼音条目直译成"阿狸××"，后来查证资源站根本没有这些条目——名字是我编的。教训：没把握的名字保留原名，查证之后再改。另有一条"永远都是好友"，源文件在 oldswf 上早已下架，当年导入抓到的其实是 404 网页存成了 .swf——应用报"损坏"，一点没错。</p></div></div>
+</section>
+
+<section id="s6">
+  <div class="chap">陆</div>
+  <h2 class="rv in">六、妥协的方案</h2>
+  <ul>
+    <li><strong>封面只来自下载端</strong>：三个资源站下载时自动抓封面，已有封面永不覆盖；应用内抓帧做不到，如实放弃。</li>
+    <li><strong>SWF 不入库</strong>：内容版权归原作者，仓库与安装包都是空壳，用户自备或下载。查得越深越心酸：不少工作室早已散场，一整代创作者的资产就这么消散在互联网里。你想想那些当年多火的名字——4399 上几千万日活的页游、Newgrounds 上拿了奖章的动画 MV、奥比岛和赛尔号那种让小学生攒零花钱充值的社区、闪客快打和死神 VS 火影那种让机房管理员头疼的对战游戏——现在要么官网早没了，要么只剩存档站里几个孤本。那些内容，很多本身就是孤本，只收录用户自己的内容，是对这些孤本最起码的尊重。</li>
+    <li><strong>FlashPlayer.exe 不分发</strong>：Adobe 停止维护的专有软件，只检测用户自备。</li>
+    <li><strong>swfchan / Flashpoint / Newgrounds 仅作浏览链接</strong>：结构不稳或无接口，不做自动下载。</li>
+  </ul>
+</section>
+
+<section id="s7">
+  <div class="chap">柒</div>
+  <h2 class="rv in">七、收口</h2>
+  <p>2026 年 12 月，2.0 收口。点下发布按钮那天，安装包在本地跑通、代码和 tag 对齐，发布页清成单个 v2.0.0（Latest）；本地构建缓存清理干净；91 条库存条目全部改成中文名（obi 系列 9 条查不到真名，保留原名）。</p>
+  <p>工程收尾上也有几笔账：Cargo.lock（Rust 的依赖锁文件）版本没跟着动，CI（持续集成，推送前自动检查）的 --locked 当场拒收，重交一次才过；dist 里的安装包误入库一次，后来补进 .gitignore；发布页旧版本越堆越多，最后统一收口成单个 v2.0.0。都是小事，但每一件都值得在 CI 里被挡住。</p>
+  <div class="sum rv in"><b>2.0 的全部改动就这些吗？</b>不止。功能清单之外，更要紧的是它第一次让"AI 帮我用工具"这回事真正可用——妹妹随口的一句话，变成了一件能被 AI 维护、被身边人使用的东西。</div>
+</section>
+
+<section id="s8">
+  <div class="chap">尾声</div>
+  <h2 class="rv in">手记：为什么写这篇纪实</h2>
+  <div class="once rv in">每个项目，我都想留一份这样的记录：我是在什么处境下、用 AI 做了什么、中间又如何想。写它不只是给自己留档，也是想给同样在自学编程的人一点参照——技术选型为什么这么走、那些坑长什么样、妥协是怎么发生的。教程讲"应该怎么做"，纪实讲"实际上发生了什么"；后者或许更有用：原来成品之前，要熬过那么多模糊、返工与妥协；原来 AI 协作不是一句话出成品，而是一句话开始，然后一轮一轮，把它磨出来。</div>
+  <div class="endseal rv in"><div class="seal"><span>FlashLite</span></div></div>
+  <p class="end-note">starrycyq · 2026年12月 · starrycyq/flashlite</p>
+</section>
+
+</main>
+
+<!-- 贴边物象（随阅读进度移动 + 各自小动作，按章节主题归位） -->
+<div class="escort ef-cart" aria-hidden="true"><span class="inner"><img src="images/escort-cart.png" alt=""></span></div>
+<div class="escort ef-fish" aria-hidden="true"><span class="inner"><img src="images/escort-fish.png" alt=""></span></div>
+<div class="escort ef-coin" aria-hidden="true"><span class="inner"><img src="images/escort-coin.png" alt=""></span></div>
+<div class="escort ef-star" aria-hidden="true"><span class="inner"><img src="images/escort-star.png" alt=""></span></div>
+<div class="escort ef-blob" aria-hidden="true"><span class="inner"><img src="images/escort-blob.png" alt=""></span></div>
+
+<script>
+(function(){
+  // 编辑模式开关（真正可编辑：切换 contenteditable）
+  var btn = document.getElementById('editBtn');
+  var EDIT_SEL = 'main p, main h2, main h3, main li, main td, main th, main .sum, main .pit, main aside.box, main .once, .hero-inner .kick, .hero-inner h1, .hero-inner .sub, .hero-inner .note, .hero-inner .st .v, .hero-inner .st .k';
+  function setEditable(on){
+    document.querySelectorAll(EDIT_SEL).forEach(function(el){ el.contentEditable = on ? 'true' : 'false'; });
+  }
+  btn.addEventListener('click', function(){
+    var on = !document.body.classList.contains('editing');
+    document.body.classList.toggle('editing', on);
+    setEditable(on);
+    btn.textContent = on ? '完成编辑' : '编辑模式';
+  });
+
+  // 章节导航圆点
+  var secs = document.querySelectorAll('section[id]');
+  var rail = document.getElementById('rail');
+  secs.forEach(function(s){
+    var a = document.createElement('a');
+    a.href = '#' + s.id;
+    a.title = (s.querySelector('h2')||{}).textContent || '';
+    rail.appendChild(a);
+  });
+  var dots = rail.querySelectorAll('a');
+
+  // 阅读进度条 + 当前章节高亮
+  var prog = document.getElementById('prog');
+  function onScroll(){
+    var h = document.documentElement;
+    var p = h.scrollTop / (h.scrollHeight - h.clientHeight);
+    prog.style.width = (p*100) + '%';
+    var cur = 0;
+    secs.forEach(function(s,i){ if(s.getBoundingClientRect().top < h.clientHeight*0.4) cur = i; });
+    dots.forEach(function(d,i){ d.classList.toggle('on', i===cur); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  // 滚动显现
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting) e.target.classList.add('in'); });
+  }, {threshold:.12});
+  document.querySelectorAll('.rv:not(.in)').forEach(function(el){ io.observe(el); });
+
+  // 贴边物象：随阅读进度从底部浮起，各自带小动作（按章节主题归位）
+  var ESC=[
+    {sel:'.ef-cart', a:'s1', b:'s2'},
+    {sel:'.ef-fish', a:'s2', b:'s3'},
+    {sel:'.ef-coin', a:'s3', b:'s4'},
+    {sel:'.ef-star', a:'s4', b:'s5'},
+    {sel:'.ef-blob', a:'s5', b:'s6'}
+  ];
+  var esc=ESC.map(function(o){
+    var el=document.querySelector(o.sel),a=document.getElementById(o.a),b=document.getElementById(o.b);
+    return (el&&a&&b)?{el:el,a:a,b:b,t0:0,t1:0}:null;
+  }).filter(Boolean);
+  function docTop(el){var r=el.getBoundingClientRect();return r.top+(scrollY||document.documentElement.scrollTop);}
+  function measure(){
+    esc.forEach(function(o){o.t0=docTop(o.a);o.t1=docTop(o.b)+o.b.offsetHeight;});
+    escort();
+  }
+  var eTick=false;
+  function escort(){
+    eTick=false;
+    var cy=(scrollY||document.documentElement.scrollTop)+innerHeight*.62;
+    esc.forEach(function(o){
+      var span=Math.max(1,o.t1-o.t0),p=(cy-o.t0)/span;
+      if(p<-.01||p>1.01){o.el.style.opacity='0';return;}
+      var q=Math.max(0,Math.min(1,p));
+      var edge=q<.06?q/.06:(q>.94?(1-q)/.06:1);
+      var dx=15*Math.sin(q*Math.PI*3);
+      o.el.style.transform='translate3d('+dx.toFixed(1)+'px,'+(-72*q).toFixed(2)+'vh,0)';
+      o.el.style.opacity=(edge*.9).toFixed(3);
+    });
+  }
+  function onEsc(){if(!eTick){eTick=true;requestAnimationFrame(escort);}}
+  addEventListener('scroll',onEsc,{passive:true});
+  addEventListener('resize',measure);
+  addEventListener('load',measure);
+  measure();setTimeout(measure,300);setTimeout(measure,1500);
+})();
+</script>
+
+<p style="text-align:center;color:#8a7d68;font-size:12px;padding:20px 0 40px">> AI生成</p>
 
 </body>
 </html>
