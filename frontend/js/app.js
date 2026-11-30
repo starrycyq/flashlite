@@ -22,6 +22,8 @@ const state = {
     currentMuseumIndex: 0,
     museumBaseUrl: '',
     showingError: false,
+    ruffleLoaded: false,
+    playToken: 0,
     isFullscreen: false,
     lastImportedGame: null,
     importedGames: [],
@@ -512,11 +514,16 @@ async function playGame(game, baseUrl) {
     wrapper.style.height = finalHeight + 'px'
 
     const player = getPlayer(game.id)
+    state.playToken = (state.playToken || 0) + 1
+    const loadToken = state.playToken
+    state.ruffleLoaded = false
+
     player.removeEventListener('error', onRuffleError)
     player.removeEventListener('loaded', onRuffleLoaded)
     player.addEventListener('error', onRuffleError)
     player.addEventListener('loaded', onRuffleLoaded)
     player.load(swfProtocolUrl(game.localFile) || (baseUrl + game.localFile))
+    scheduleLoadCheck(loadToken)
 }
 
 function getPlayer(gameId) {
@@ -579,25 +586,27 @@ async function launchFlashPlayer() {
     }
 }
 
-function onRuffleError(e) {
+function showGameErrorOverlay() {
     if (state.showingError) return
     state.showingError = true
     const wrapper = document.querySelector('.ruffle-wrapper')
+    const old = document.getElementById('game-error-overlay')
+    if (old) old.remove()
     const overlay = document.createElement('div')
     overlay.id = 'game-error-overlay'
     overlay.className = 'game-error-overlay'
     if (state.fpAvailable) {
         overlay.innerHTML = `
         <div class="error-icon">${svgIcon('alert', 'icon icon-xl')}</div>
-        <h3>此游戏暂时无法在 Ruffle 中运行</h3>
-        <p>可改用本地 Flash Player 独立播放器打开（需自行提供 FlashPlayer.exe）。</p>
-        <button id="btn-fp-error" class="btn-primary" style="margin-top:16px">🖥️ 用 Flash Player 打开</button>
+        <h3>这个 SWF 无法加载</h3>
+        <p>可能是文件损坏、格式不受支持，或该作品暂不兼容 Ruffle。<br>可改用本地 Flash Player 播放器再试。</p>
+        <button id="btn-fp-error" class="btn-primary" style="margin-top:16px">${svgIcon('monitor')}用 Flash Player 打开</button>
     `
     } else {
         overlay.innerHTML = `
         <div class="error-icon">${svgIcon('alert', 'icon icon-xl')}</div>
-        <h3>此游戏暂时无法在 Ruffle 中运行</h3>
-        <p>可能原因：SWF 文件缺失（预置合集不随项目分发版权内容），或该作品暂不兼容 Ruffle。<br>可先导入本地 SWF 文件，或等待 Ruffle 后续版本支持。</p>
+        <h3>这个 SWF 无法加载</h3>
+        <p>可能是文件损坏、格式不受支持，或该作品暂不兼容 Ruffle。<br>请确认文件能被 Flash 播放器打开，或换一个版本的 SWF。</p>
     `
     }
     wrapper.appendChild(overlay)
@@ -605,7 +614,22 @@ function onRuffleError(e) {
     if (fpBtn) fpBtn.onclick = launchFlashPlayer
 }
 
+function scheduleLoadCheck(token) {
+    setTimeout(() => {
+        if (token !== state.playToken || state.showingError) return
+        const player = document.querySelector('ruffle-player')
+        const shadowText = player && player.shadowRoot ? (player.shadowRoot.textContent || '') : ''
+        const failed = !state.ruffleLoaded || /无法解析|出了些问题|not a valid SWF/.test(shadowText)
+        if (failed) showGameErrorOverlay()
+    }, 4500)
+}
+
+function onRuffleError(e) {
+    showGameErrorOverlay()
+}
+
 function onRuffleLoaded() {
+    state.ruffleLoaded = true
     const old = document.getElementById('game-error-overlay')
     if (old) old.remove()
     state.showingError = false
