@@ -63,6 +63,23 @@ function iconFromValue(value, fallback) {
 }
 
 function colIcon(cat) { return svgIcon(CATEGORY_ICONS[cat] || 'gamepad') }
+
+// SWF 通过自定义协议提供：打包后前端目录是只读嵌入资源，静态服务无法读取导入文件。
+const SWF_PROTOCOL_ORIGIN = /Windows/i.test(navigator.userAgent)
+    ? 'http://flashlite.localhost'
+    : 'flashlite://localhost'
+
+function swfProtocolUrl(localFile) {
+    if (!tauri || !localFile) return null
+    if (localFile.startsWith('_imports/')) {
+        return SWF_PROTOCOL_ORIGIN + '/swf/imports/' + encodeURIComponent(localFile.slice('_imports/'.length))
+    }
+    if (localFile.startsWith('collections/')) {
+        const rel = localFile.slice('collections/'.length)
+        return SWF_PROTOCOL_ORIGIN + '/swf/collection/' + rel.split('/').map(encodeURIComponent).join('/')
+    }
+    return null
+}
 function escHtml(s) { return String(s).replace(/["&<>]/g, c => ({ '"': '&quot;', '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] || c)) }
 
 // ===================== TOAST =====================
@@ -499,7 +516,7 @@ async function playGame(game, baseUrl) {
     player.removeEventListener('loaded', onRuffleLoaded)
     player.addEventListener('error', onRuffleError)
     player.addEventListener('loaded', onRuffleLoaded)
-    player.load(baseUrl + game.localFile)
+    player.load(swfProtocolUrl(game.localFile) || (baseUrl + game.localFile))
 }
 
 function getPlayer(gameId) {
@@ -705,7 +722,7 @@ function enterMuseumScene(idx) {
     player.addEventListener('error', onRuffleError)
     player.addEventListener('loaded', onRuffleLoaded)
     state.showingError = false
-    player.load(state.museumBaseUrl + 'games/' + scene.file)
+    player.load(swfProtocolUrl(state.museumBaseUrl + 'games/' + scene.file) || (state.museumBaseUrl + 'games/' + scene.file))
 }
 
 function nextMuseumScene() {

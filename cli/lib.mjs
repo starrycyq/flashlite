@@ -8,6 +8,17 @@ export const ARCHIVE_PRIMARY = 'https://b2.zczc.men/file/flash-swf';
 export const ARCHIVE_FALLBACK = 'https://flash-swf.zczc.cz';
 
 export function defaultDataDir() {
+  const local = process.env.LOCALAPPDATA || '';
+  if (local) {
+    const dir = path.join(local, 'FlashLite', 'data');
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.accessSync(dir, fs.constants.W_OK);
+      return dir;
+    } catch {
+      // fall through to app data
+    }
+  }
   const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
   return path.join(appData, 'com.flashlite.desktop');
 }

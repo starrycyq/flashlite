@@ -26,6 +26,119 @@ fn set_app_data_dir(dir: PathBuf) {
     let _ = APP_DATA_DIR.set(dir);
 }
 
+static DATA_ROOT: OnceLock<PathBuf> = OnceLock::new();
+
+/// 数据根目录：优先安装目录下的 `data`（%LOCALAPPDATA%\FlashLite\data），
+/// 不可写时回退到应用数据目录。
+fn data_root() -> &'static PathBuf {
+    DATA_ROOT.get_or_init(|| {
+        if let Ok(local) = std::env::var("LOCALAPPDATA") {
+            let dir = PathBuf::from(local).join("FlashLite").join("data");
+            if std::fs::create_dir_all(&dir).is_ok() {
+                let probe = dir.join(".write_probe");
+                if std::fs::write(&probe, b"ok").is_ok() {
+                    let _ = std::fs::remove_file(&probe);
+                    return dir;
+                }
+            }
+        }
+        app_data_dir()
+            .cloned()
+            .unwrap_or_else(|| frontend_dir().join("_data"))
+    })
+}
+
+fn data_dir_pref() -> Option<&'static PathBuf> {
+    Some(data_root())
+}
+
+fn imports_dir_path() -> PathBuf {
+    data_root().join("_imports")
+}
+
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
+fn percent_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let (Some(h), Some(l)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2])) {
+                out.push(h * 16 + l);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+/// 通过自定义协议把 SWF 提供给 WebView，避免静态服务把未知路径回退成 index.html。
+fn swf_protocol_response(
+    request: &tauri::http::Request<Vec<u8>>,
+) -> tauri::http::Response<std::borrow::Cow<'static, [u8]>> {
+    use std::borrow::Cow;
+
+    fn not_found() -> tauri::http::Response<Cow<'static, [u8]>> {
+        tauri::http::Response::builder()
+            .status(404)
+            .header("Access-Control-Allow-Origin", "*")
+            .body(Cow::Borrowed(&b"not found"[..]))
+            .unwrap()
+    }
+
+    let decoded = percent_decode(request.uri().path());
+    let rest = decoded.strip_prefix("/swf/").unwrap_or("");
+
+    let file = if let Some(name) = rest.strip_prefix("imports/") {
+        if !is_safe_path_component(name) {
+            return not_found();
+        }
+        imports_dir_path().join(name)
+    } else if let Some(tail) = rest.strip_prefix("collection/") {
+        let mut parts = tail.splitn(2, '/');
+        let id = parts.next().unwrap_or("");
+        let rel = parts.next().unwrap_or("");
+        if !is_safe_path_component(id) || !is_safe_relative_path(rel) {
+            return not_found();
+        }
+        frontend_dir().join("collections").join(id).join(rel)
+    } else {
+        return not_found();
+    };
+
+    if !file.is_file() {
+        return not_found();
+    }
+    let data = match std::fs::read(&file) {
+        Ok(d) => d,
+        Err(_) => return not_found(),
+    };
+    if data.len() < 8
+        || !(data.starts_with(b"FWS") || data.starts_with(b"CWS") || data.starts_with(b"ZWS"))
+    {
+        return not_found();
+    }
+
+    tauri::http::Response::builder()
+        .status(200)
+        .header("Content-Type", "application/x-shockwave-flash")
+        .header("Access-Control-Allow-Origin", "*")
+        .header("Cache-Control", "no-store")
+        .body(Cow::Owned(data))
+        .unwrap()
+}
+
 fn is_safe_path_component(s: &str) -> bool {
     !s.is_empty()
         && s != "."
@@ -79,7 +192,7 @@ fn validate_swf_signature(data: &[u8]) -> Result<bool, String> {
 /// 导入文件在开发态位于 frontend/_imports，打包后写入 app_data/_imports。
 /// 读取时优先 app_data，再回退 frontend，避免两处路径不一致。
 fn imports_file_path(filename: &str) -> PathBuf {
-    if let Some(data_dir) = app_data_dir() {
+    if let Some(data_dir) = data_dir_pref() {
         let p = data_dir.join("_imports").join(filename);
         if p.exists() {
             return p;
@@ -89,7 +202,7 @@ fn imports_file_path(filename: &str) -> PathBuf {
 }
 
 fn imports_dir_writable() -> PathBuf {
-    if let Some(data_dir) = app_data_dir() {
+    if let Some(data_dir) = data_dir_pref() {
         data_dir.join("_imports")
     } else {
         frontend_dir().join("_imports")
@@ -111,7 +224,7 @@ fn resolve_swf_path(collection_id: String, local_file: String) -> Result<String,
     let path = if local_file.contains('/') {
         if local_file.starts_with("_imports/") {
             let filename = local_file.strip_prefix("_imports/").unwrap_or(&local_file);
-            if let Some(data_dir) = app_data_dir() {
+            if let Some(data_dir) = data_dir_pref() {
                 let data_path = data_dir.join("_imports").join(filename);
                 if data_path.exists() {
                     return Ok(data_path.to_string_lossy().to_string());
@@ -122,7 +235,7 @@ fn resolve_swf_path(collection_id: String, local_file: String) -> Result<String,
             frontend_dir().join(&local_file)
         }
     } else if collection_id == "_imports" || collection_id.starts_with("custom_") {
-        if let Some(data_dir) = app_data_dir() {
+        if let Some(data_dir) = data_dir_pref() {
             let data_path = data_dir.join("_imports").join(&local_file);
             if data_path.exists() {
                 return Ok(data_path.to_string_lossy().to_string());
@@ -150,7 +263,7 @@ fn delete_swf_file(collection_id: String, local_file: String) -> Result<String, 
     let path = if local_file.contains('/') {
         if local_file.starts_with("_imports/") {
             let filename = local_file.strip_prefix("_imports/").unwrap_or(&local_file);
-            if let Some(data_dir) = app_data_dir() {
+            if let Some(data_dir) = data_dir_pref() {
                 let data_path = data_dir.join("_imports").join(filename);
                 if data_path.exists() {
                     data_path
@@ -164,7 +277,7 @@ fn delete_swf_file(collection_id: String, local_file: String) -> Result<String, 
             frontend_dir().join(&local_file)
         }
     } else if collection_id == "_imports" || collection_id.starts_with("custom_") {
-        if let Some(data_dir) = app_data_dir() {
+        if let Some(data_dir) = data_dir_pref() {
             let data_path = data_dir.join("_imports").join(&local_file);
             if data_path.exists() {
                 data_path
@@ -205,7 +318,7 @@ fn copy_swf_file(
             let filename = src_local_file
                 .strip_prefix("_imports/")
                 .unwrap_or(&src_local_file);
-            if let Some(data_dir) = app_data_dir() {
+            if let Some(data_dir) = data_dir_pref() {
                 let data_path = data_dir.join("_imports").join(filename);
                 if data_path.exists() {
                     data_path
@@ -219,7 +332,7 @@ fn copy_swf_file(
             frontend_dir().join(&src_local_file)
         }
     } else if src_collection_id == "_imports" || src_collection_id.starts_with("custom_") {
-        if let Some(data_dir) = app_data_dir() {
+        if let Some(data_dir) = data_dir_pref() {
             let data_path = data_dir.join("_imports").join(&src_local_file);
             if data_path.exists() {
                 data_path
@@ -242,7 +355,7 @@ fn copy_swf_file(
 
     let dest_dir = if dest_collection_id == "_imports" || dest_collection_id.starts_with("custom_")
     {
-        if let Some(data_dir) = app_data_dir() {
+        if let Some(data_dir) = data_dir_pref() {
             data_dir.join("_imports")
         } else {
             frontend_dir().join("_imports")
@@ -460,7 +573,7 @@ fn save_imported_swf(
     let is_valid = validate_swf_signature(&data).map_err(|e| e)?;
 
     let path = if import_dir == "_imports" {
-        if let Some(data_dir) = app_data_dir() {
+        if let Some(data_dir) = data_dir_pref() {
             data_dir.join("_imports")
         } else {
             frontend_dir().join("_imports")
@@ -791,6 +904,9 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
+        .register_uri_scheme_protocol("flashlite", |_app, request| {
+            swf_protocol_response(&request)
+        })
         .setup(|app| {
             let rd = app.path().resource_dir().map_err(|e| e.to_string()).ok();
             if let Some(dir) = rd {

@@ -19,7 +19,7 @@
         ],
         "withGlobalTauri": true,
         "security": {
-            "csp": "default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' https://b2.zczc.men https://flash-swf.zczc.cz; img-src 'self' data:; frame-src 'self'"
+            "csp": "default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' http://flashlite.localhost https://b2.zczc.men https://flash-swf.zczc.cz; img-src 'self' data: http://flashlite.localhost; frame-src 'self' http://flashlite.localhost"
         }
     },
     "bundle": {

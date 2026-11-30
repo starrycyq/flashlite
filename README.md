@@ -134,7 +134,7 @@ MCP 配置示例（Claude Desktop、TeleAgent 等）：
 
 ## 数据存放位置
 
-- 导入的 SWF：`%APPDATA%\com.flashlite.desktop\_imports\`（打包后前端目录只读，导入内容统一落到用户数据目录）
+- 导入的 SWF：`%LOCALAPPDATA%\FlashLite\data\_imports\`（安装目录下的 `data` 文件夹；不可写时回退到 `%APPDATA%\com.flashlite.desktop\_imports\`）
 - 自定义合集、存档备份条目：WebView2 的 localStorage
 - 程序本身不联网，只有在「按 SHA256 下载」时才会请求存档站点
 
