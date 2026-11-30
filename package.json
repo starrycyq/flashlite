@@ -5,7 +5,12 @@
   "scripts": {
     "tauri": "tauri",
     "build": "tauri build",
-    "dev": "tauri dev"
+    "dev": "tauri dev",
+    "cli": "node cli/flashlite-cli.mjs",
+    "mcp": "node mcp/server.mjs"
+  },
+  "bin": {
+    "flashlite-cli": "cli/flashlite-cli.mjs"
   },
   "keywords": [
     "flash",

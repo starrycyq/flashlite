@@ -90,6 +90,38 @@ npx tauri build --bundles nsis
 - 导入入口：首页「导入合集清单」，或「+ 导入 → 合集清单」；导出入口在同一面板，导出当前全部自定义合集。
 - 格式示例见 [`examples/collections.example.json`](examples/collections.example.json)，仅示例、不含文件。
 
+## CLI 与 agent 集成
+
+仓库附带两个 Node 工具（**不随安装包分发**，给开发者和 agent 用）：
+
+- `cli/flashlite-cli.mjs`：扫描目录、导入 SWF、按哈希下载、合并清单
+- `mcp/server.mjs`：MCP（stdio）服务器，暴露同一组能力
+
+```powershell
+node cli/flashlite-cli.mjs doctor
+node cli/flashlite-cli.mjs scan D:\flash --collection "我的收藏" --copy --out manifest.json
+node cli/flashlite-cli.mjs import a.swf b.swf --collection "我的收藏" --out manifest.json
+node cli/flashlite-cli.mjs download <sha256> --out manifest.json
+node cli/flashlite-cli.mjs merge m1.json m2.json --out merged.json
+```
+
+生成的清单在 GUI「+ 导入 → 合集清单」导入即可；`import` / `scan --copy` / `download` 会同时把文件写入 `_imports`，导入后能直接播放。
+
+MCP 配置示例（Claude Desktop、TeleAgent 等）：
+
+```json
+{
+  "mcpServers": {
+    "flashlite": {
+      "command": "node",
+      "args": ["E:/path/to/flashlite/mcp/server.mjs"]
+    }
+  }
+}
+```
+
+可用工具：`get_paths`、`scan_swf`、`import_swf`、`download_by_hash`、`merge_manifests`。
+
 ## 可选：使用原生 Flash Player
 
 程序启动时会依次查找以下位置的 `FlashPlayer.exe`：
@@ -118,6 +150,8 @@ flashlite/
 │  └─ ruffle/               # Ruffle selfhosted 发行包（WASM）
 ├─ examples/
 │  └─ collections.example.json  # 合集清单格式示例（仅元数据）
+├─ cli/                     # Node CLI（扫描/导入/下载/合并清单）
+├─ mcp/                     # MCP stdio server
 ├─ src-tauri/
 │  ├─ src/lib.rs            # Tauri 命令：路径校验、SWF 解析、下载等
 │  ├─ src/fp_player.rs      # 可选外部播放器检测与启动

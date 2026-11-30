@@ -55,6 +55,20 @@ npx tauri build --bundles msi
 
 Outputs go to `src-tauri/target/release/bundle/`.
 
+## CLI & agent integration
+
+Two Node tools are included in the repository (not bundled in the installer):
+
+- `cli/flashlite-cli.mjs` — scan, import, download by hash, merge manifests
+- `mcp/server.mjs` — MCP stdio server exposing the same operations
+
+```powershell
+node cli/flashlite-cli.mjs scan D:\flash --collection "My Games" --copy --out manifest.json
+node cli/flashlite-cli.mjs import a.swf --collection "My Games" --out manifest.json
+```
+
+Import the generated manifest in the GUI (`+ Import → Collection manifest`). MCP tools: `get_paths`, `scan_swf`, `import_swf`, `download_by_hash`, `merge_manifests`.
+
 ## Providing Flash Player (optional)
 
 Place `FlashPlayer.exe` in one of:

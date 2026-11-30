@@ -35,6 +35,9 @@ jobs:
         run: |
           node --check frontend/js/app.js
           node --check frontend/js/collections.js
+          node --check cli/lib.mjs
+          node --check cli/flashlite-cli.mjs
+          node --check mcp/server.mjs
 
       - name: Cargo check
         run: cargo check --manifest-path src-tauri/Cargo.toml --locked
