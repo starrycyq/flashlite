@@ -4,8 +4,12 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 
-export const ARCHIVE_PRIMARY = 'https://b2.zczc.men/file/flash-swf';
-export const ARCHIVE_FALLBACK = 'https://flash-swf.zczc.cz';
+export const ARCHIVE_PRIMARY = 'https://swf.flash.homes';
+export const ARCHIVE_FALLBACK = '';
+
+export function archiveUrl(sha) {
+  return `https://${sha[0]}.swf.flash.homes/${sha}.swf`;
+}
 
 export function defaultDataDir() {
   const local = process.env.LOCALAPPDATA || '';
@@ -145,7 +149,7 @@ export async function downloadSwf(sha256, { dataDir = defaultDataDir() } = {}) {
     throw new Error('invalid sha256: expect 64 hex characters');
   }
 
-  const urls = [`${ARCHIVE_PRIMARY}/${sha}.swf`, `${ARCHIVE_FALLBACK}/${sha}.swf`];
+  const urls = [archiveUrl(sha)];
   let lastError = null;
 
   for (const url of urls) {

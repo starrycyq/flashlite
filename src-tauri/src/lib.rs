@@ -694,10 +694,13 @@ fn read_swf_file(path: String) -> Result<(String, Vec<u8>), String> {
 
 // ===================== SWF Downloader =====================
 
-const FLASH_ARCHIVE_PRIMARY: &str = "https://b2.zczc.men/file/flash-swf";
-const FLASH_ARCHIVE_FALLBACK: &str = "https://flash-swf.zczc.cz";
 const MAX_RETRIES: u32 = 3;
 const INITIAL_RETRY_DELAY_SECS: u64 = 1;
+
+/// Flash 保存计划使用按哈希首位分片的 CDN：https://{0-f}.swf.flash.homes/{sha}.swf
+fn archive_url(sha: &str) -> String {
+    format!("https://{}.swf.flash.homes/{}.swf", &sha[..1], sha)
+}
 
 #[derive(Debug, Clone, serde::Serialize)]
 struct DownloadResult {
@@ -790,10 +793,7 @@ fn download_swf(sha256: String, output_dir: String) -> DownloadResult {
     };
     let output_path = dir.join(&file_name);
 
-    let urls = vec![
-        format!("{}/{}.swf", FLASH_ARCHIVE_PRIMARY, sha),
-        format!("{}/{}.swf", FLASH_ARCHIVE_FALLBACK, sha),
-    ];
+    let urls = vec![archive_url(&sha)];
 
     let mut last_error = String::new();
 
@@ -886,7 +886,7 @@ fn download_swf(sha256: String, output_dir: String) -> DownloadResult {
             };
         }
         if url == &urls[0] {
-            last_error = format!("主源站 {} 不可用，尝试备用源站...", FLASH_ARCHIVE_PRIMARY);
+            last_error = format!("源站 {} 不可用，重试中...", url);
         }
     }
 
