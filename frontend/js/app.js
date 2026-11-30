@@ -465,6 +465,22 @@ async function playGame(game, baseUrl) {
             showToast('找不到该游戏的 SWF 文件，请先在「导入」中导入同名文件，或按 SHA256 下载后重试', 'error', 8000)
             return
         }
+
+        // 导入文件额外校验 SWF 头：宽高为 0 基本就是损坏或空壳文件，直接拦住。
+        if (game.localFile.startsWith('_imports/')) {
+            try {
+                const info = await tauri.core.invoke('parse_swf_header', {
+                    filename: game.localFile.slice('_imports/'.length),
+                })
+                if (!info || !info.width || !info.height) {
+                    showToast('SWF 文件无效或已损坏，无法播放', 'error', 7000)
+                    return
+                }
+            } catch (_) {
+                showToast('SWF 文件无效或已损坏，无法播放', 'error', 7000)
+                return
+            }
+        }
     }
 
     cleanupOverlays()
@@ -523,7 +539,6 @@ async function playGame(game, baseUrl) {
     player.addEventListener('error', onRuffleError)
     player.addEventListener('loadeddata', onRuffleLoaded)
     player.load(swfProtocolUrl(game.localFile) || (baseUrl + game.localFile))
-    scheduleLoadCheck(loadToken)
 }
 
 function getPlayer(gameId) {
@@ -618,9 +633,8 @@ function scheduleLoadCheck(token) {
     setTimeout(() => {
         if (token !== state.playToken || state.showingError) return
         const player = document.querySelector('ruffle-player')
-        const shadowText = player && player.shadowRoot ? (player.shadowRoot.textContent || '') : ''
-        const failed = !state.ruffleLoaded || /无法解析|出了些问题|not a valid SWF/.test(shadowText)
-        if (failed) showGameErrorOverlay()
+        const shadowText = player && player.shadowRoot ? (player.shadowRoot.innerText || '') : ''
+        if (/无法解析|出了些问题|not a valid SWF/i.test(shadowText)) showGameErrorOverlay()
     }, 8000)
 }
 
