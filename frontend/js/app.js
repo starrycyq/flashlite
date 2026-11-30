@@ -87,7 +87,7 @@ function thumbUrl(thumbPath) {
     if (!thumbPath) return null
     if (!tauri) return null
     if (thumbPath.startsWith('_thumbs/')) {
-        return SWF_PROTOCOL_ORIGIN.replace('flashlite://', 'http://flashlite.') + '/thumb/' + thumbPath
+        return SWF_PROTOCOL_ORIGIN + '/thumb/' + thumbPath.slice('_thumbs/'.length)
     }
     return null
 }
@@ -98,9 +98,10 @@ const _thumbCache = new Set()  // 正在生成中的 sha256
 const _thumbDone = new Set()   // 已生成或已跳过的 sha256
 
 async function generateThumbnail(game) {
-    if (!tauri || !game.sha256 || !game.localFile) return
+    if (!tauri || !game.sha256 || !game.localFile) { console.log('thumb skip: no tauri/sha/localFile'); return }
     if (_thumbDone.has(game.sha256) || _thumbCache.has(game.sha256)) return
     _thumbCache.add(game.sha256)
+    console.log('thumb gen start:', game.name, game.sha256.slice(0,8))
 
     try {
         // 创建隐藏的 Ruffle player
@@ -112,21 +113,23 @@ async function generateThumbnail(game) {
         container.appendChild(player)
 
         const swfUrl = swfProtocolUrl(game.localFile)
-        if (!swfUrl) { container.remove(); _thumbDone.add(game.sha256); return }
+        if (!swfUrl) { console.log('thumb skip: no swfUrl'); container.remove(); _thumbDone.add(game.sha256); return }
+        console.log('thumb loading:', swfUrl)
 
         await new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(new Error('timeout')), 15000)
             player.addEventListener('loadeddata', () => {
-                // 给 Ruffle 一点时间渲染第一帧
+                console.log('thumb loadeddata fired')
                 setTimeout(() => { clearTimeout(timer); resolve() }, 800)
             })
-            player.addEventListener('error', () => { clearTimeout(timer); reject(new Error('load error')) })
+            player.addEventListener('error', (e) => { console.log('thumb error event'); clearTimeout(timer); reject(new Error('load error')) })
             player.load(swfUrl)
         })
 
         // 尝试抓取非黑帧：采样最多 8 帧
-        const canvas = player.shadowRoot?.querySelector('canvas') || player.querySelector('canvas')
-        if (!canvas) { container.remove(); _thumbDone.add(game.sha256); return }
+        const canvas = player.shadowRoot?.querySelector('canvas') || player.querySelector('canvas') || document.querySelector('canvas')
+        if (!canvas) { console.log('thumb no canvas found'); container.remove(); _thumbDone.add(game.sha256); return }
+        console.log('thumb canvas found:', canvas.width, 'x', canvas.height)
 
         const tmpCanvas = document.createElement('canvas')
         tmpCanvas.width = 300
@@ -157,6 +160,7 @@ async function generateThumbnail(game) {
         }
 
         if (bestFrame && bestVariance > 10) {
+            console.log('thumb saving:', bestVariance)
             // 提取 base64 数据
             const base64 = bestFrame.split(',')[1]
             const thumbName = game.sha256.slice(0, 16) + '.png'
@@ -173,9 +177,12 @@ async function generateThumbnail(game) {
                 if (g.sha256 === game.sha256) g.thumb = game.thumb
             }
             await flushLibrary()
+        } else {
+            console.log('thumb no good frame:', bestVariance)
         }
         _thumbDone.add(game.sha256)
-    } catch (_) {
+    } catch (e) {
+        console.log('thumb error:', e.message)
         _thumbDone.add(game.sha256)
     } finally {
         _thumbCache.delete(game.sha256)

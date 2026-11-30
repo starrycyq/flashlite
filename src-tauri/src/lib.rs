@@ -100,7 +100,7 @@ fn swf_protocol_response(
     let decoded = percent_decode(request.uri().path());
     let rest = decoded.strip_prefix("/swf/").unwrap_or("");
 
-    // 缩略图路径：/thumb/_thumbs/filename.png
+    // 缩略图路径：/thumb/filename.png （thumb_rel 不含目录前缀）
     if let Some(thumb_rel) = decoded.strip_prefix("/thumb/") {
         if !is_safe_path_component(thumb_rel) {
             return not_found();
