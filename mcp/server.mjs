@@ -5,7 +5,7 @@ import readline from 'node:readline';
 import * as lib from '../cli/lib.mjs';
 
 const SERVER_NAME = 'flashlite';
-const SERVER_VERSION = '2.0.0';
+const SERVER_VERSION = '2.1.0';
 
 const TOOLS = [
   {
