@@ -180,6 +180,7 @@ export async function downloadSwf(sha256, { dataDir = defaultDataDir(), name = '
       const actual = crypto.createHash('sha256').update(buf).digest('hex');
       if (actual !== sha) throw new Error('sha256 mismatch');
       await fsp.writeFile(dest, buf);
+      const thumb = await fetchCoverThumbnail(dataDir, sha, `https://screenshots.flash.homes/${sha}.webp`, 'webp');
       return {
         name: name || 'SWF_' + sha.slice(0, 8),
         file: '_imports/' + fileName,
@@ -187,6 +188,7 @@ export async function downloadSwf(sha256, { dataDir = defaultDataDir(), name = '
         size: formatSize(buf.length),
         source,
         category: '休闲',
+        thumb: thumb || '',
       };
     } catch (err) {
       lastError = err;
@@ -205,6 +207,7 @@ export async function downloadSwf(sha256, { dataDir = defaultDataDir(), name = '
           lastError = new Error('sha256 mismatch (curl)');
           continue;
         }
+        const thumb = await fetchCoverThumbnail(dataDir, sha, `https://screenshots.flash.homes/${sha}.webp`, 'webp');
         return {
           name: name || 'SWF_' + sha.slice(0, 8),
           file: '_imports/' + fileName,
@@ -212,6 +215,7 @@ export async function downloadSwf(sha256, { dataDir = defaultDataDir(), name = '
           size: formatSize(buf.length),
           source,
           category: '休闲',
+          thumb: thumb || '',
         };
       }
     }
@@ -317,6 +321,8 @@ export function addGameToCollection(library, collectionName, game) {
     year: game.year || 0,
     source: game.source || '本地导入',
     sha256: game.sha256 || '',
+    thumb: game.thumb || '',
+    thumbSource: game.thumb ? 'cover' : '',
     collectionId: col.id,
   };
   col.games.push(entry);
@@ -603,6 +609,7 @@ export async function downloadFromOldswf(id, { dataDir = defaultDataDir(), name 
   const buf = await downloadBinary(item.swfUrl);
   await fsp.writeFile(dest, buf);
   const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+  const thumb = await fetchCoverThumbnail(dataDir, sha256, `https://oldswf.com/data/pic/${item.id}.png`, 'png');
 
   return {
     name: name || item.title,
@@ -611,6 +618,7 @@ export async function downloadFromOldswf(id, { dataDir = defaultDataDir(), name 
     size: formatSize(buf.length),
     source: 'oldswf',
     category: '休闲',
+    thumb: thumb || '',
   };
 }
 
@@ -662,6 +670,7 @@ export async function downloadFromArchiveDotOrg(identifier, { dataDir = defaultD
   const buf = await downloadBinary(item.swfUrl);
   await fsp.writeFile(dest, buf);
   const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+  const thumb = await fetchCoverThumbnail(dataDir, sha256, `${ARCHIVE}/download/${item.identifier}/__ia_thumb.jpg`, 'jpg');
 
   return {
     name: name || item.title,
@@ -670,6 +679,7 @@ export async function downloadFromArchiveDotOrg(identifier, { dataDir = defaultD
     size: formatSize(buf.length),
     source: 'Internet Archive',
     category: '休闲',
+    thumb: thumb || '',
   };
 }
 
@@ -708,6 +718,97 @@ export function nameNeedsReview(name) {
   if (/^[a-z\s]+$/.test(name) && /\s/.test(name) && name.length > 4) return true;
   return false;
 }
+
+// ============================================================
+// 封面/缩略图（下载端顺手取，甲规则：已有就跳过，绝不覆盖）
+// ============================================================
+
+export function thumbsDir(dataDir = defaultDataDir()) {
+  return path.join(dataDir, '_thumbs');
+}
+
+function findExistingThumb(dataDir, sha256) {
+  const base = sha256.slice(0, 16);
+  for (const ext of ['png', 'webp', 'jpg', 'jpeg']) {
+    const rel = `_thumbs/${base}.${ext}`;
+    if (fs.existsSync(path.join(dataDir, rel))) return rel;
+  }
+  return null;
+}
+
+/** 已有 thumb 直接返回；否则抓一次封面存 _thumbs/<sha16>.<ext>。best-effort，失败返回 null。 */
+export async function fetchCoverThumbnail(dataDir, sha256, url, ext = 'png') {
+  try {
+    if (!url || !sha256) return null;
+    const existing = findExistingThumb(dataDir, sha256);
+    if (existing) return existing;
+    const buf = await downloadBinary(url, 60);
+    if (!buf || buf.length < 100) return null;
+    const dir = thumbsDir(dataDir);
+    await fsp.mkdir(dir, { recursive: true });
+    const rel = `_thumbs/${sha256.slice(0, 16)}.${ext}`;
+    await fsp.writeFile(path.join(dataDir, rel), buf);
+    return rel;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================
+// 资源站情况说明（供 CLI sources 命令输出，也作为工具自述）
+// 只描述下载与取名来源，不含任何抓取步骤，避免被当成爬虫教程。
+// ============================================================
+
+export const RESOURCE_STATIONS = [
+  {
+    name: 'Flash保存计划',
+    url: 'https://flash.zczc.cz',
+    download: '支持（按馆藏编号或 SHA256）',
+    nameSource: '条目详情页标题',
+    cover: '支持（screenshots.flash.homes/<sha>.webp）',
+    note: '检索靠关键词；条目页给出 SHA256 与标题。',
+  },
+  {
+    name: 'oldswf',
+    url: 'https://oldswf.com',
+    download: '支持（按游戏编号）',
+    nameSource: '游戏页标题（含中文名）',
+    cover: '支持（/data/pic/<id>.png）',
+    note: '中文名齐全；检索页有登录/验证时，直接用游戏链接最稳。',
+  },
+  {
+    name: 'Internet Archive',
+    url: 'https://archive.org/details/softwarelibrary_flash',
+    download: '支持（按 identifier）',
+    nameSource: '条目 metadata.title',
+    cover: '支持（/download/<id>/__ia_thumb.jpg）',
+    note: '条目常自带多张截图与封面。',
+  },
+  {
+    name: 'swfchan',
+    url: 'https://swfchan.com',
+    download: '仅链接（不自动下载）',
+    nameSource: '—',
+    cover: '—',
+    note: '老牌存档站，页面结构不稳，作为人工浏览入口。',
+  },
+  {
+    name: 'Flashpoint',
+    url: 'https://bluemaxima.org/flashpoint/',
+    download: '仅链接（桌面启动器，无在线接口）',
+    nameSource: '—',
+    cover: '—',
+    note: '以本地客户端为主，不做在线抓取。',
+  },
+  {
+    name: 'Newgrounds',
+    url: 'https://www.newgrounds.com',
+    download: '仅链接（需官方 API key）',
+    nameSource: '—',
+    cover: '—',
+    note: '创作社区，未配置 API 时仅作浏览入口。',
+  },
+];
 
 // ============================================================
 // 导出合集（复制 SWF + 清单，方便整包交给别人）

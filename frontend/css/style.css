@@ -655,26 +655,6 @@ a:hover {
     background: rgba(212, 120, 106, 0.12);
 }
 
-.game-thumb-btn {
-    background: var(--surface2);
-    border: none;
-    padding: 6px 10px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 14px;
-    transition: background var(--transition);
-    line-height: 1;
-}
-
-.game-thumb-btn:hover {
-    background: rgba(99, 102, 241, 0.12);
-}
-
-.game-thumb-btn:disabled {
-    opacity: 0.5;
-    cursor: wait;
-}
-
 /* ============================================================
    PLAYER
    ============================================================ */

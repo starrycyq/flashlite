@@ -94,19 +94,29 @@ Out-of-range values fall back with a warning. The in-app Appearance panel has th
 
 The app ships with 6 resource station links (the `resources` array in `app-config.json`):
 
-| Station | CLI download | Auto-name |
-|---|---|---|
-| Flash Archive (czc) | yes (by hash or archive ID) | yes (detail page title) |
-| oldswf | yes (by game ID) | yes (page title with Chinese name) |
-| Internet Archive | yes (by identifier) | yes (API returns title) |
-| swfchan | link only | no |
-| Flashpoint | link only | no (API unavailable) |
-| Newgrounds | link only | no |
+| Station | CLI download | Auto-name | Cover |
+|---|---|---|---|
+| Flash Archive (czc) | yes (by hash or archive ID) | yes (detail page title) | yes (screenshots.flash.homes) |
+| oldswf | yes (by game ID) | yes (page title with Chinese name) | yes (/data/pic) |
+| Internet Archive | yes (by identifier) | yes (API returns title) | yes (__ia_thumb.jpg) |
+| swfchan | link only | no | no |
+| Flashpoint | link only | no (API unavailable) | no |
+| Newgrounds | link only | no | no |
+
+Run `flashlite-cli sources` to print the same list at any time.
 
 **Naming flow**:
 1. Prefer `from-url` / `import_from_url` (archive links) — auto-extracts the title, name is accurate
 2. After `download <SHA>` or `add <local file>`, output includes `nameHint` — if the name looks like a hash or pinyin, it suggests using `rename` to fix it
 3. SWF files have no embedded title metadata; names cannot be extracted from the file itself
+
+## Covers and thumbnails
+
+- **Downloads first**: when downloading from czc / oldswf / Internet Archive via CLI, if the station has a cover it is saved to `data/_thumbs/<sha16>.<ext>` and recorded in the entry's `thumb` field (`thumbSource: "cover"`).
+- **App fallback**: after the user actually opens a game and the player renders, the app grabs one frame from the current instance into `_thumbs/<sha16>.png` (`thumbSource: "frame"`).
+- **Idempotent rule**: an existing `thumb` is never overwritten or re-captured; a sha tried once in a session (success or failure) is not retried.
+- **No batch generation**: never create Ruffle instances in the background in bulk — it exhausts WebView2's WebGL contexts and WASM memory and crashes the app.
+- Card images load via `/thumb/<filename>`, an internal protocol mapping to `data/_thumbs/`.
 
 ## Rules
 

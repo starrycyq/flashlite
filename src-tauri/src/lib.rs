@@ -113,7 +113,15 @@ fn swf_protocol_response(
             Ok(d) => d,
             Err(_) => return not_found(),
         };
-        let content_type = if thumb_rel.ends_with(".png") { "image/png" } else { "application/octet-stream" };
+        let content_type = if thumb_rel.ends_with(".png") {
+            "image/png"
+        } else if thumb_rel.ends_with(".webp") {
+            "image/webp"
+        } else if thumb_rel.ends_with(".jpg") || thumb_rel.ends_with(".jpeg") {
+            "image/jpeg"
+        } else {
+            "application/octet-stream"
+        };
         return tauri::http::Response::builder()
             .status(200)
             .header("Content-Type", content_type)

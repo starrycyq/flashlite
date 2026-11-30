@@ -94,100 +94,62 @@ function thumbUrl(thumbPath) {
     return null
 }
 
-// ===================== 缩略图生成 =====================
+// ===================== 缩略图（玩过即抓一帧）=====================
+// 规则：只在用户真正打开游戏、播放器已渲染后，从当前实例抓一帧。
+// 绝不批量/自动新建 Ruffle 实例（会耗尽 WebView2 的 WebGL/WASM）。
+// 抓过一次（成功或失败）就不再重试；已有封面（来自下载端）也不覆盖。
 
-const _thumbCache = new Set()  // 正在生成中的 sha256
-const _thumbDone = new Set()   // 已生成或已跳过的 sha256
+const _thumbTried = new Set()
 
-async function generateThumbnail(game) {
-    if (!tauri || !game.sha256 || !game.localFile) { console.log('thumb skip: no tauri/sha/localFile'); return }
-    if (_thumbDone.has(game.sha256) || _thumbCache.has(game.sha256)) return
-    _thumbCache.add(game.sha256)
-    console.log('thumb gen start:', game.name, game.sha256.slice(0,8))
-
+async function capturePlayedFrame(game) {
+    if (!tauri || !game || !game.sha256 || !game.localFile || game.thumb) return
+    if (_thumbTried.has(game.sha256)) return
+    _thumbTried.add(game.sha256)
     try {
-        // 创建隐藏的 Ruffle player
-        const container = document.createElement('div')
-        container.style.cssText = 'position:fixed;left:-9999px;top:0;width:400px;height:300px;overflow:hidden;z-index:-1;'
-        document.body.appendChild(container)
-        const player = window.RufflePlayer.newest().createPlayer()
-        player.style.cssText = 'width:400px;height:300px;'
-        container.appendChild(player)
-
-        const swfUrl = swfProtocolUrl(game.localFile)
-        if (!swfUrl) { console.log('thumb skip: no swfUrl'); container.remove(); _thumbDone.add(game.sha256); return }
-        console.log('thumb loading:', swfUrl)
-
-        await new Promise((resolve, reject) => {
-            const timer = setTimeout(() => reject(new Error('timeout')), 15000)
-            player.addEventListener('loadeddata', () => {
-                console.log('thumb loadeddata fired')
-                setTimeout(() => { clearTimeout(timer); resolve() }, 800)
-            })
-            player.addEventListener('error', (e) => { console.log('thumb error event'); clearTimeout(timer); reject(new Error('load error')) })
-            player.load(swfUrl)
-        })
-
-        // 尝试抓取非黑帧：采样最多 8 帧
-        const canvas = player.shadowRoot?.querySelector('canvas') || player.querySelector('canvas') || document.querySelector('canvas')
-        if (!canvas) { console.log('thumb no canvas found'); container.remove(); _thumbDone.add(game.sha256); return }
-        console.log('thumb canvas found:', canvas.width, 'x', canvas.height)
-
-        const tmpCanvas = document.createElement('canvas')
-        tmpCanvas.width = 300
-        tmpCanvas.height = Math.round(300 * (canvas.height / canvas.width)) || 225
-        const ctx = tmpCanvas.getContext('2d')
-        let bestFrame = null
-        let bestVariance = 0
-
-        for (let i = 0; i < 8; i++) {
-            try { ctx.drawImage(canvas, 0, 0, tmpCanvas.width, tmpCanvas.height) } catch (_) { break }
-            const imgData = ctx.getImageData(0, 0, tmpCanvas.width, tmpCanvas.height)
-            let sum = 0, sumSq = 0
-            const step = 4 * 10 // 每 10 个像素采样一次
-            let count = 0
-            for (let j = 0; j < imgData.data.length; j += step) {
-                const r = imgData.data[j], g = imgData.data[j + 1], b = imgData.data[j + 2]
-                const lum = (r + g + b) / 3
-                sum += lum; sumSq += lum * lum; count++
-            }
-            if (count > 0) {
-                const mean = sum / count
-                const variance = sumSq / count - mean * mean
-                if (variance > bestVariance) { bestVariance = variance; bestFrame = tmpCanvas.toDataURL('image/png') }
-            }
-            // 让动画继续走几帧
-            if (player.play) { try { player.play() } catch (_) {} }
-            await new Promise(r => setTimeout(r, 300))
+        await new Promise(r => setTimeout(r, 1500))
+        if (!state.currentGame || state.currentGame.id !== game.id) return
+        const player = state.ruffleInstance
+        if (!player) return
+        const canvas = player.shadowRoot?.querySelector('canvas') || player.querySelector?.('canvas')
+        if (!canvas || !canvas.width || !canvas.height) return
+        const w = 320
+        const h = Math.max(1, Math.round(w * canvas.height / canvas.width))
+        const tmp = document.createElement('canvas')
+        tmp.width = w
+        tmp.height = h
+        const ctx = tmp.getContext('2d')
+        ctx.drawImage(canvas, 0, 0, w, h)
+        const data = ctx.getImageData(0, 0, w, h).data
+        let sum = 0, sumSq = 0, n = 0
+        for (let i = 0; i < data.length; i += 40) {
+            const lum = (data[i] + data[i + 1] + data[i + 2]) / 3
+            sum += lum
+            sumSq += lum * lum
+            n++
         }
-
-        if (bestFrame && bestVariance > 10) {
-            console.log('thumb saving:', bestVariance)
-            // 提取 base64 数据
-            const base64 = bestFrame.split(',')[1]
-            const thumbName = game.sha256.slice(0, 16) + '.png'
-            await tauri.core.invoke('write_thumbnail', { filename: thumbName, dataBase64: base64 })
-            // 更新 library
-            game.thumb = '_thumbs/' + thumbName
-            const lib = await reloadLibrary()
-            for (const col of lib.collections) {
-                for (const g of col.games) {
-                    if (g.sha256 === game.sha256) g.thumb = game.thumb
-            }
-            const thumbBtn = card.querySelector('.game-thumb-btn')
-            if (thumbBtn) {
-                thumbBtn.onclick = async (e) => {
-                    e.stopPropagation()
-                    thumbBtn.disabled = true
-                    thumbBtn.title = tr('生成中...')
-                    await generateThumbnail(game)
-                    renderGameCards(state.currentGames, state.currentBaseUrl || '')
+        if (!n) return
+        const mean = sum / n
+        if (sumSq / n - mean * mean < 10) return
+        const base64 = tmp.toDataURL('image/png').split(',')[1]
+        if (!base64) return
+        const thumbName = game.sha256.slice(0, 16) + '.png'
+        await tauri.core.invoke('write_thumbnail', { filename: thumbName, dataBase64: base64 })
+        game.thumb = '_thumbs/' + thumbName
+        game.thumbSource = 'frame'
+        let touched = false
+        for (const col of getAllCollections()) {
+            for (const g of (col.games || [])) {
+                if (g.sha256 === game.sha256 && !g.thumb) {
+                    g.thumb = game.thumb
+                    g.thumbSource = 'frame'
+                    touched = true
                 }
             }
         }
-        grid.appendChild(card)
+        if (touched) await flushLibrary()
+    } catch (e) {
+        console.log('thumb capture skipped:', e && e.message)
     }
-    translateDom(grid)
 }
 
 // ===================== GAME GRID =====================
@@ -316,7 +278,6 @@ function renderGameCards(games, base) {
                 ${canEdit ? '<button class="game-edit-btn" title="编辑卡片信息">' + svgIcon('pencil') + '</button>' : ''}
                 ${canEdit && !isBuiltin && !isCustomCol ? '<button class="game-delete-btn" title="删除">' + svgIcon('trash') + '</button>' : ''}
                 ${canEdit && !isBuiltin && isCustomCol ? '<button class="game-delete-btn" title="从合集移除">' + svgIcon('x') + '</button>' : ''}
-                ${canEdit && !isBuiltin && game.localFile && game.sha256 && !game.thumb ? '<button class="game-thumb-btn" title="生成缩略图">' + svgIcon('image') + '</button>' : ''}
             </div>
         `
 
@@ -474,6 +435,8 @@ async function playGame(game, baseUrl) {
     player.removeEventListener('loadeddata', onRuffleLoaded)
     player.addEventListener('error', onRuffleError)
     player.addEventListener('loadeddata', onRuffleLoaded)
+    // 玩过即抓帧：只在真正播放时从当前实例取一帧，不新建实例
+    player.addEventListener('loadeddata', () => { capturePlayedFrame(game) }, { once: true })
     player.load(swfProtocolUrl(game.localFile) || (baseUrl + game.localFile))
 }
 

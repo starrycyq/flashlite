@@ -94,19 +94,29 @@ node cli/flashlite-cli.mjs config preset night
 
 应用内置 6 个资源站链接（`app-config.json` 的 `resources` 数组）：
 
-| 资源站 | CLI 下载 | 自动取名 |
-|---|---|---|
-| Flash保存计划（czc） | 有（按 SHA 或馆藏编号） | 有（详情页标题） |
-| oldswf | 有（按游戏编号） | 有（页面标题含中文名） |
-| Internet Archive | 有（按 identifier） | 有（API 返回 title） |
-| swfchan | 仅链接 | 无 |
-| Flashpoint | 仅链接 | 无（API 不可用） |
-| Newgrounds | 仅链接 | 无 |
+| 资源站 | CLI 下载 | 自动取名 | 封面 |
+|---|---|---|---|
+| Flash保存计划（czc） | 有（按 SHA 或馆藏编号） | 有（详情页标题） | 有（screenshots.flash.homes） |
+| oldswf | 有（按游戏编号） | 有（页面标题含中文名） | 有（/data/pic） |
+| Internet Archive | 有（按 identifier） | 有（API 返回 title） | 有（__ia_thumb.jpg） |
+| swfchan | 仅链接 | 无 | 无 |
+| Flashpoint | 仅链接 | 无（API 不可用） | 无 |
+| Newgrounds | 仅链接 | 无 | 无 |
+
+随时可用 `flashlite-cli sources` 查看同一份说明。
 
 **取名流程**：
 1. 优先用 `from-url` / `import_from_url`（存档链接）——自动取标题，名字准确
 2. `download <SHA>` 或 `add <本地文件>` 下载后，输出含 `nameHint` 字段——若名字像哈希或拼音，提示用 `rename` 补真名
 3. SWF 文件二进制无内嵌标题元数据，无法从文件本身取名
+
+## 封面与缩略图
+
+- **下载端优先**：经 CLI 从 czc / oldswf / Internet Archive 下载时，若站点有封面，会顺手存一张到 `data/_thumbs/<sha前16位>.<ext>`，并写入条目的 `thumb` 字段（`thumbSource: "cover"`）。
+- **应用端兜底**：用户真正打开游戏、播放器渲染后，应用从当前实例抓一帧存为 `_thumbs/<sha前16位>.png`（`thumbSource: "frame"`）。
+- **甲规则（幂等）**：已有 `thumb` 就永不覆盖、永不重复抓；一次会话内抓过的（无论成败）不再重试。
+- **不做批量生成**：绝不在后台批量/自动新建 Ruffle 实例——会耗尽 WebView2 的 WebGL 上下文与 WASM 内存导致崩溃。
+- 卡片读图路径为 `/thumb/<文件名>`，由应用内部协议指向 `data/_thumbs/`。
 
 ## 规则
 

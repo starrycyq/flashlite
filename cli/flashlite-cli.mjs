@@ -35,6 +35,10 @@ const HELP = `FlashLite CLI ${VERSION}
   flashlite-cli search-archive <关键词> [--limit 10]
       检索 Internet Archive，返回 identifier / 标题 / 链接。
 
+  flashlite-cli sources
+      列出各资源站的支持情况：能否直接下载、标题从哪来、有没有封面。
+      下载时若站点有封面，会顺手存一张到 _thumbs（已有则跳过）。
+
   flashlite-cli rename <sha256或文件名> --name <新名称> [--collection <合集>]
       修改条目显示名。
 
@@ -224,6 +228,11 @@ async function main() {
     if (!keyword) throw new Error('用法: search-oldswf <关键词> [--limit 10]');
     const limit = flags.limit ? Number(flags.limit) : 10;
     out(await lib.searchOldswf(keyword, { limit }));
+    return;
+  }
+
+  if (command === 'sources') {
+    out(ok({ dataDir, coverDir: lib.thumbsDir(dataDir), sources: lib.RESOURCE_STATIONS }));
     return;
   }
 
