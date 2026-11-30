@@ -3,6 +3,9 @@ const RUFFLE_BASE_CONFIG = {
     quality: 'high', wmode: 'window', letterbox: 'on', splashScreen: false,
     preloader: false, unmuteOverlay: 'hidden', allowScriptAccess: true,
     backgroundColor: '#e8eaee', forceWebGL: false, autoplay: 'auto',
+    // 保留 WebGL 绘制缓冲：否则 drawImage 读 canvas 永远是黑（WebView2 平台行为）。
+    // 「存为封面」依赖它；代价是每帧多一次缓冲拷贝，Flash 游戏体量下可忽略。
+    preserveDrawingBuffer: true,
 }
 window.RufflePlayer.config = { ...RUFFLE_BASE_CONFIG }
 
