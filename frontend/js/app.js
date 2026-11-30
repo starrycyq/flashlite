@@ -82,6 +82,119 @@ function swfProtocolUrl(localFile) {
     }
     return null
 }
+
+function thumbUrl(thumbPath) {
+    if (!thumbPath) return null
+    if (!tauri) return null
+    if (thumbPath.startsWith('_thumbs/')) {
+        return SWF_PROTOCOL_ORIGIN.replace('flashlite://', 'http://flashlite.') + '/thumb/' + thumbPath
+    }
+    return null
+}
+
+// ===================== 缩略图生成 =====================
+
+const _thumbCache = new Set()  // 正在生成中的 sha256
+const _thumbDone = new Set()   // 已生成或已跳过的 sha256
+
+async function generateThumbnail(game) {
+    if (!tauri || !game.sha256 || !game.localFile) return
+    if (_thumbDone.has(game.sha256) || _thumbCache.has(game.sha256)) return
+    _thumbCache.add(game.sha256)
+
+    try {
+        // 创建隐藏的 Ruffle player
+        const container = document.createElement('div')
+        container.style.cssText = 'position:fixed;left:-9999px;top:0;width:400px;height:300px;overflow:hidden;z-index:-1;'
+        document.body.appendChild(container)
+        const player = window.RufflePlayer.newest().createPlayer()
+        player.style.cssText = 'width:400px;height:300px;'
+        container.appendChild(player)
+
+        const swfUrl = swfProtocolUrl(game.localFile)
+        if (!swfUrl) { container.remove(); _thumbDone.add(game.sha256); return }
+
+        await new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('timeout')), 15000)
+            player.addEventListener('loadeddata', () => {
+                // 给 Ruffle 一点时间渲染第一帧
+                setTimeout(() => { clearTimeout(timer); resolve() }, 800)
+            })
+            player.addEventListener('error', () => { clearTimeout(timer); reject(new Error('load error')) })
+            player.load(swfUrl)
+        })
+
+        // 尝试抓取非黑帧：采样最多 8 帧
+        const canvas = player.shadowRoot?.querySelector('canvas') || player.querySelector('canvas')
+        if (!canvas) { container.remove(); _thumbDone.add(game.sha256); return }
+
+        const tmpCanvas = document.createElement('canvas')
+        tmpCanvas.width = 300
+        tmpCanvas.height = Math.round(300 * (canvas.height / canvas.width)) || 225
+        const ctx = tmpCanvas.getContext('2d')
+        let bestFrame = null
+        let bestVariance = 0
+
+        for (let i = 0; i < 8; i++) {
+            try { ctx.drawImage(canvas, 0, 0, tmpCanvas.width, tmpCanvas.height) } catch (_) { break }
+            const imgData = ctx.getImageData(0, 0, tmpCanvas.width, tmpCanvas.height)
+            let sum = 0, sumSq = 0
+            const step = 4 * 10 // 每 10 个像素采样一次
+            let count = 0
+            for (let j = 0; j < imgData.data.length; j += step) {
+                const r = imgData.data[j], g = imgData.data[j + 1], b = imgData.data[j + 2]
+                const lum = (r + g + b) / 3
+                sum += lum; sumSq += lum * lum; count++
+            }
+            if (count > 0) {
+                const mean = sum / count
+                const variance = sumSq / count - mean * mean
+                if (variance > bestVariance) { bestVariance = variance; bestFrame = tmpCanvas.toDataURL('image/png') }
+            }
+            // 让动画继续走几帧
+            if (player.play) { try { player.play() } catch (_) {} }
+            await new Promise(r => setTimeout(r, 300))
+        }
+
+        if (bestFrame && bestVariance > 10) {
+            // 提取 base64 数据
+            const base64 = bestFrame.split(',')[1]
+            const thumbName = game.sha256.slice(0, 16) + '.png'
+            await tauri.core.invoke('write_thumbnail', { filename: thumbName, dataBase64: base64 })
+            // 更新 library
+            game.thumb = '_thumbs/' + thumbName
+            const lib = await reloadLibrary()
+            for (const col of lib.collections) {
+                for (const g of col.games) {
+                    if (g.sha256 === game.sha256) g.thumb = game.thumb
+                }
+            }
+            for (const g of lib.imports) {
+                if (g.sha256 === game.sha256) g.thumb = game.thumb
+            }
+            await flushLibrary()
+        }
+        _thumbDone.add(game.sha256)
+    } catch (_) {
+        _thumbDone.add(game.sha256)
+    } finally {
+        _thumbCache.delete(game.sha256)
+    }
+}
+
+async function ensureThumbnails(games) {
+    if (!tauri) return
+    const missing = games.filter(g => g.localFile && !g.thumb && g.sha256 && !_thumbDone.has(g.sha256))
+    if (!missing.length) return
+    // 最多同时生成 2 个，避免卡顿
+    for (let i = 0; i < missing.length; i += 2) {
+        const batch = missing.slice(i, i + 2)
+        await Promise.all(batch.map(g => generateThumbnail(g)))
+        // 重新渲染当前可见的卡片
+        if (state.currentGames) renderGameCards(state.currentGames, state.currentBaseUrl || '')
+    }
+}
+
 function escHtml(s) { return String(s).replace(/["&<>]/g, c => ({ '"': '&quot;', '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] || c)) }
 
 // ===================== TOAST =====================
@@ -383,9 +496,14 @@ function renderGameCards(games, base) {
         const badgeColor = isBuiltin ? '#71717a' : (game.color || '#6c5ce7')
         const badgeStyle = 'background:' + badgeColor + '1a;color:' + badgeColor
 
+        const thumbImg = game.thumb ? thumbUrl(game.thumb) : null
+        const topContent = thumbImg
+            ? `<img class="card-thumb" src="${thumbImg}" alt="" loading="lazy">`
+            : `<div class="card-icon" style="background:${game.color || '#6c5ce7'}22;color:${game.color || '#6c5ce7'}">${colIcon(game.category)}</div>`
+
         card.innerHTML = `
             <div class="card-top">
-                <div class="card-icon" style="background:${game.color || '#6c5ce7'}22;color:${game.color || '#6c5ce7'}">${colIcon(game.category)}</div>
+                ${topContent}
                 <span class="card-badge" style="${badgeStyle}">${badgeText}</span>
             </div>
             <h3>${escHtml(game.name)}</h3>
@@ -449,6 +567,7 @@ function renderGameCards(games, base) {
         grid.appendChild(card)
     }
     translateDom(grid)
+    ensureThumbnails(games)
 }
 
 function filterGames() {

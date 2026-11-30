@@ -100,6 +100,29 @@ fn swf_protocol_response(
     let decoded = percent_decode(request.uri().path());
     let rest = decoded.strip_prefix("/swf/").unwrap_or("");
 
+    // 缩略图路径：/thumb/_thumbs/filename.png
+    if let Some(thumb_rel) = decoded.strip_prefix("/thumb/") {
+        if !is_safe_path_component(thumb_rel) {
+            return not_found();
+        }
+        let file = data_root().join("_thumbs").join(thumb_rel);
+        if !file.is_file() {
+            return not_found();
+        }
+        let data = match std::fs::read(&file) {
+            Ok(d) => d,
+            Err(_) => return not_found(),
+        };
+        let content_type = if thumb_rel.ends_with(".png") { "image/png" } else { "application/octet-stream" };
+        return tauri::http::Response::builder()
+            .status(200)
+            .header("Content-Type", content_type)
+            .header("Access-Control-Allow-Origin", "*")
+            .header("Cache-Control", "no-cache")
+            .body(Cow::Owned(data))
+            .unwrap();
+    }
+
     let file = if let Some(name) = rest.strip_prefix("imports/") {
         if !is_safe_path_component(name) {
             return not_found();
@@ -755,6 +778,25 @@ fn write_data_json(name: String, content: String) -> Result<String, String> {
 }
 
 #[tauri::command]
+fn write_thumbnail(filename: String, data_base64: String) -> Result<String, String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(&data_base64)
+        .map_err(|e| format!("base64 解码失败: {}", e))?;
+    if bytes.len() > 2 * 1024 * 1024 {
+        return Err("缩略图超过 2MB".into());
+    }
+    let path = data_file_path(&format!("_thumbs/{}", filename))?;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let tmp = path.with_extension("png.tmp");
+    std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+    Ok(format!("_thumbs/{}", filename))
+}
+
+#[tauri::command]
 fn data_paths() -> serde_json::Value {
     let root = data_root();
     serde_json::json!({
@@ -1015,6 +1057,7 @@ pub fn run() {
             check_swf_file,
             read_data_json,
             write_data_json,
+            write_thumbnail,
             data_paths,
         ])
         .run(tauri::generate_context!())
