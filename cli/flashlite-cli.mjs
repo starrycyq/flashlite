@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as lib from './lib.mjs';
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 
 const HELP = `FlashLite CLI ${VERSION}
 
